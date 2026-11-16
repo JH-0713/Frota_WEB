@@ -18,7 +18,7 @@ login_manager.login_message = "Faça login para acessar o sistema"
 login_manager.init_app(app)
 
 class Policial(UserMixin):
-    def __init__(self,id_policial, nome,):
+    def __init__(self,id_policial, nome):
         self.id_policial = id_policial
         self.nome = nome
 
@@ -70,7 +70,7 @@ def login():
 
             if plg1[1] == 201:
                 dados_p = plg1[0]['user']
-                print(f"user: {dados_p}")
+
 
                 user_l = Policial(id_policial=dados_p['id_policial'], nome=dados_p['nome'])
 
@@ -133,6 +133,14 @@ def listar_itens():
 
     return render_template('listar_itens.html', var_itens=var_itens, var_categoria=var_categoria)
 
+@app.route('/listar_servicos', methods=['GET'])
+def listar_servicos():
+    var_sevicos = get_servicos()
+
+
+    return render_template("listar_servicos.html",var_sevicos=var_sevicos)
+
+
 @app.route('/listar_info_viatura/<var_id>', methods=['GET'])
 @login_required
 def listar_info_viatura(var_id):
@@ -140,6 +148,8 @@ def listar_info_viatura(var_id):
     var_modelos = get_modelo()
 
     return render_template('info_viatura.html', var_info=var_info_v, var_modelos=var_modelos)
+
+
 
 
 
@@ -184,6 +194,7 @@ def cadastrar_viatura():
     return render_template('cadastro_viatura.html',var_modelos=var_modelos)
 
 @app.route('/cadastrar_policial', methods=['GET', 'POST'])
+@login_required
 def cadastrar_policial():
     if request.method == "POST":
         nome = request.form.get('form_nome')
@@ -255,6 +266,7 @@ def cadastrar_item():
     return render_template('cadastro_item.html', var_categoria=var_categoria)
 
 @app.route('/cadastrar_cargo', methods=['POST'])
+@login_required
 def cadastrar_cargo():
     if request.method == "POST":
         nome = request.form.get('form_nome')
@@ -279,6 +291,7 @@ def cadastrar_cargo():
             return redirect(request.referrer)
 
 @app.route('/cadastrar_modelo', methods=['POST'])
+@login_required
 def cadastrar_modelo():
     if request.method == "POST":
         modelo = request.form.get('form_modelo')
@@ -306,6 +319,7 @@ def cadastrar_modelo():
 
 
 @app.route('/editar_viatura/<var_id>', methods=['POST'])
+@login_required
 def editar_viatura(var_id):
     if request.method == "POST":
         placa = request.form.get('form-placa')
@@ -333,6 +347,7 @@ def editar_viatura(var_id):
             return redirect(url_for('listar_viatura'))
 
 @app.route('/editar_policial/<var_id>', methods=['POST'])
+@login_required
 def editar_policial(var_id):
     if request.method == "POST":
         nome = request.form.get('form_nome')
@@ -359,6 +374,7 @@ def editar_policial(var_id):
             return redirect(url_for('listar_policial'))
 
 @app.route('/editar_item/<var_id>', methods=['POST'])
+@login_required
 def editar_item(var_id):
     if request.method == "POST":
         nome = request.form.get('form_nome')
@@ -388,6 +404,7 @@ def editar_item(var_id):
 
 
 @app.route('/deletar_viatura/<var_id>', methods=['POST'])
+@login_required
 def deletar_viatura(var_id):
     if request.method == "POST":
         delete_v1 = delete_viatura(var_id)
@@ -400,6 +417,7 @@ def deletar_viatura(var_id):
             return redirect(url_for('listar_viatura'))
 
 @app.route('/deletar_policial/<var_id>', methods=['POST'])
+@login_required
 def deletar_policial(var_id):
     if request.method == "POST":
         delete_r = delete_policial(var_id)
@@ -411,6 +429,7 @@ def deletar_policial(var_id):
             return redirect(url_for('listar_policial'))
 
 @app.route('/deletar_item/<var_id>', methods=['POST'])
+@login_required
 def deletar_item(var_id):
     delete_i = delete_item(var_id)
 
@@ -421,9 +440,8 @@ def deletar_item(var_id):
         flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
         return redirect(url_for('listar_item'))
 
-
-
 @app.route('/pesquisa_viatura', methods=['POST'])
+@login_required
 def pesquisa_viatura():
     if request.method == "POST":
         v_text = request.form.get('form_pesquisa')
@@ -449,6 +467,7 @@ def pesquisa_viatura():
             return redirect(url_for('listar_viatura'))
 
 @app.route('/pesquisa_itens', methods=['POST'])
+@login_required
 def pesquisa_itens():
     if request.method == "POST":
         v_text = request.form.get('form_pesquisa')
@@ -471,6 +490,7 @@ def pesquisa_itens():
             return redirect(url_for('listar_itens'))
 
 @app.route('/pesquisa_policiais', methods=['POST'])
+@login_required
 def pesquisa_policiais():
     if request.method == "POST":
         nome = request.form.get('form_pesquisa')
@@ -498,11 +518,13 @@ def pesquisa_policiais():
 
 
 @app.route('/historicoManutencao')
+@login_required
 def historicoManutencao():
     return render_template('historicoManutencao.html')
 
 
 @app.route('/historicoVeiculo')
+@login_required
 def historicoVeiculo():
     return render_template('historicoVeiculo.html')
 

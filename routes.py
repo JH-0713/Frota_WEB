@@ -70,6 +70,12 @@ def get_info_viatura(var_id):
 
     return result_viatura.json()
 
+def get_servicos():
+    url = f"{endereco}/get_ordem"
+
+    result = requests.get(url)
+
+    return result.json()
 
 
 def post_policial(nome,email,senha,cargo_patente):
