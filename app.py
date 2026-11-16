@@ -1,7 +1,6 @@
 from datetime import timedelta, datetime
 from flask import Flask, jsonify, request, render_template, redirect, url_for, flash
-from flask_login import LoginManager, UserMixin, login_user, logout_user
-from sqlalchemy import select
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required
 from routes import *
 import os
 # gera token
@@ -14,6 +13,7 @@ app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 
 login_manager = LoginManager()
 login_manager.login_view = 'login'
+login_manager.login_message = "Faça login para acessar o sistema"
 
 login_manager.init_app(app)
 
@@ -41,9 +41,16 @@ def load_user(user_id):
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return redirect(url_for('login'))
+
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    return render_template('dashboard.html')
 
 @app.route('/frota', methods=['GET'])
+@login_required
 def frota():
     return render_template('frota.html')
 
@@ -70,7 +77,7 @@ def login():
                 login_user(user_l)
 
                 flash('Login realizado com sucesso!', 'success')
-                return redirect(url_for('index'))
+                return redirect(url_for('dashboard'))
             else:
                 flash('Usuário ou senha incorretos','danger')
                 return redirect(url_for('login'))
@@ -83,11 +90,13 @@ def login():
     return render_template('login.html', var_cargos=var_cargos)
 
 @app.route('/logout')
+@login_required
 def logout():
     logout_user()
     return redirect(url_for('login'))
 
 @app.route('/listar_policial', methods=['GET','POST'])
+@login_required
 def listar_policial():
 
     var_policial = get_policial()
@@ -96,6 +105,7 @@ def listar_policial():
     return render_template('listar_policial.html', var_policial=var_policial,var_cargos=var_cargos)
 
 @app.route('/listar_viatura', methods=['GET'])
+@login_required
 def listar_viatura():
     var_modelos = get_modelo()
     var_viatura = get_viatura()
@@ -107,6 +117,7 @@ def listar_viatura():
     return render_template('listar_viatura.html', var_viatura=var_viatura, var_modelos=var_modelos)
 
 @app.route('/listar_itens', methods=['GET'])
+@login_required
 def listar_itens():
     var_itens = get_itens()
     var_categoria = get_categoria()
@@ -123,22 +134,27 @@ def listar_itens():
     return render_template('listar_itens.html', var_itens=var_itens, var_categoria=var_categoria)
 
 @app.route('/listar_info_viatura/<var_id>', methods=['GET'])
+@login_required
 def listar_info_viatura(var_id):
     var_info_v = get_info_viatura(var_id)
+    var_modelos = get_modelo()
 
-    return render_template('info_viatura.html', var_info=var_info_v)
+    return render_template('info_viatura.html', var_info=var_info_v, var_modelos=var_modelos)
 
 
 
 @app.route('/historico_manutencao', methods=['GET'])
+@login_required
 def historico_manutencao():
     return render_template('historico_manutencao.html')
 
 @app.route('/historico_veiculo', methods=['GET'])
+@login_required
 def historico_veiculo():
     return render_template('historico_veiculo.html')
 
 @app.route('/cadastrar_viatura', methods=['GET', 'POST'])
+@login_required
 def cadastrar_viatura():
     if request.method == "POST":
         placa = request.form.get('form_placa')
@@ -203,6 +219,7 @@ def cadastrar_policial():
     return render_template('cadastro_policial.html',var_cargos=var_cargos)
 
 @app.route('/cadastrar_item', methods=['GET', 'POST'])
+@login_required
 def cadastrar_item():
     if request.method == "POST":
         nome = request.form.get('form_nome')

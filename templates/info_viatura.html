@@ -39,11 +39,12 @@
                 <a data-bs-toggle="modal" data-bs-target="#editar_viatura{{i['viatura']['id_viatura']}}">✏️</a>
                 <a data-bs-toggle="modal" data-bs-target="#delete_viatura{{i['viatura']['id_viatura']}}">🗑️</a>
             </td>
+
         </tr>
         {% endfor %}
         </tbody>
     </table>
-    {% for i in var_viatura %}
+    {% for i in var_info %}
     <div class="modal fade" id="editar_viatura{{i['viatura']['id_viatura']}}" tabindex="-1"
          aria-labelledby="mostrar_viatura{{i['viatura']['id_viatura']}}"
          aria-hidden="true">
