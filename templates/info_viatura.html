@@ -29,15 +29,15 @@
         <tbody>
         {% for i in var_info %}
         <tr>
-            <td><strong>{{i['viatura']['prefixo']}}</strong></td>
-            <td>{{i['viatura']['placa']}}</td>
-            <td>{{i['carro_modelo']['modelo']}}</td>
-            <td>{{i['viatura']['ano']}}</td>
-            <td>{{i['viatura']['km_atual']}}</td>
-            <td><span class="status operacional">{{i['viatura']['status_atual']}}</span></td>
+            <td><strong>{{i['prefixo']}}</strong></td>
+            <td>{{i['placa']}}</td>
+            <td>{{i['modelo']}}</td>
+            <td>{{i['ano']}}</td>
+            <td>{{i['km_atual']}}</td>
+            <td><span class="status operacional">{{i['status_atual']}}</span></td>
             <td class="acoes">
-                <a data-bs-toggle="modal" data-bs-target="#editar_viatura{{i['viatura']['id_viatura']}}">✏️</a>
-                <a data-bs-toggle="modal" data-bs-target="#delete_viatura{{i['viatura']['id_viatura']}}">🗑️</a>
+                <a data-bs-toggle="modal" data-bs-target="#editar_viatura{{i['id_viatura']}}">✏️</a>
+                <a data-bs-toggle="modal" data-bs-target="#delete_viatura{{i['id_viatura']}}">🗑️</a>
             </td>
 
         </tr>
@@ -45,17 +45,17 @@
         </tbody>
     </table>
     {% for i in var_info %}
-    <div class="modal fade" id="editar_viatura{{i['viatura']['id_viatura']}}" tabindex="-1"
-         aria-labelledby="mostrar_viatura{{i['viatura']['id_viatura']}}"
+    <div class="modal fade" id="editar_viatura{{i['id_viatura']}}" tabindex="-1"
+         aria-labelledby="mostrar_viatura{{i['id_viatura']}}"
          aria-hidden="true">
-        <form id="form-editar" action="{{ url_for('editar_viatura', var_id = i['viatura']['id_viatura']) }}"
+        <form id="form-editar" action="{{ url_for('editar_viatura', var_id = i['id_viatura']) }}"
               method="post">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h1 class="modal-title fs-5" id="mostrar_viatura{{i['viatura']['id_viatura']}}"><i
+                        <h1 class="modal-title fs-5" id="mostrar_viatura{{i['id_viatura']}}"><i
                                 class="bi bi-pencil-square text-primary fs-6"></i> Editar Viatura
-                            {{i['carro_modelo']['modelo']}} - {{i['viatura']['prefixo']}}</h1>
+                            {{i['modelo']}} - {{i['prefixo']}}</h1>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"
                                 aria-label="Close"></button>
                     </div>
@@ -64,7 +64,7 @@
                             Modelo:
                             <select name="form-modelo">
                                 {% for i1 in var_modelos %}
-                                    {% if i1.id_carro == i['viatura']['modelo_id'] %}
+                                    {% if i1.id_carro == i['modelo_id'] %}
                                         <option value="{{i1.id_carro}}" selected>{{i1.modelo}}</option>
                                     {% else %}
                                         <option value="{{i1.id_carro}}">{{i1.modelo}}</option>
@@ -74,16 +74,16 @@
                         </label>
                         <label>
                             Odômetro:
-                            <input type="text" name="form-odometro" value="{{i['viatura']['km_atual']}}">
+                            <input type="text" name="form-odometro" value="{{i['km_atual']}}">
                         </label>
                         <div class="d-flex justify-content-between">
                             <label>
                                 Placa:
-                                <input type="text" name="form-placa" value="{{i['viatura']['placa']}}">
+                                <input type="text" name="form-placa" value="{{i['placa']}}">
                             </label>
                             <label>
                                 Ano de Fabricação:
-                                <input type="text" name="form-ano" value="{{i['viatura']['ano']}}">
+                                <input type="text" name="form-ano" value="{{i['ano']}}">
                             </label>
                         </div>
 
@@ -101,17 +101,17 @@
         </form>
     </div>
 
-    <div class="modal fade" id="delete_viatura{{i['viatura']['id_viatura']}}" tabindex="-1"
-         aria-labelledby="mostrar_delete_viatura{{i['viatura']['id_viatura']}}"
+    <div class="modal fade" id="delete_viatura{{i['id_viatura']}}" tabindex="-1"
+         aria-labelledby="mostrar_delete_viatura{{i['id_viatura']}}"
          aria-hidden="true">
-        <form id="form-deletar" action="{{ url_for('deletar_viatura', var_id = i['viatura']['id_viatura']) }}"
+        <form id="form-deletar" action="{{ url_for('deletar_viatura', var_id = i['id_viatura']) }}"
               method="post">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h1 class="modal-title fs-5" id="mostrar_delete_viatura{{i['viatura']['id_viatura']}}"><i
+                        <h1 class="modal-title fs-5" id="mostrar_delete_viatura{{i['id_viatura']}}"><i
                                 class="bi bi-trash-fill text-primary fs-6"></i> Deseja deletar Viatura:
-                            {{i['carro_modelo']['modelo']}} - {{i['viatura']['prefixo']}}?</h1>
+                            {{i['modelo']}} - {{i['prefixo']}}?</h1>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"
                                 aria-label="Close"></button>
                     </div>

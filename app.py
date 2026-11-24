@@ -98,7 +98,6 @@ def logout():
 @app.route('/listar_policial', methods=['GET','POST'])
 @login_required
 def listar_policial():
-
     var_policial = get_policial()
     var_cargos = get_cargo()
 
@@ -110,8 +109,8 @@ def listar_viatura():
     var_modelos = get_modelo()
     var_viatura = get_viatura()
     for i in var_viatura:
-        status = i['viatura']['status_atual'].capitalize()
-        i['viatura']['status_atual'] = status
+        status = i['status_atual'].capitalize()
+        i['status_atual'] = status
 
 
     return render_template('listar_viatura.html', var_viatura=var_viatura, var_modelos=var_modelos)
@@ -123,9 +122,9 @@ def listar_itens():
     var_categoria = get_categoria()
 
     for item in var_itens:
-        categ_item = item['categoria']['nome_categoria'].replace("_", " ")
+        categ_item = item['categoria'].replace("_", " ")
         categ_item1 = categ_item.capitalize()
-        item['categoria']['nome_categoria'] = categ_item1
+        item['categoria'] = categ_item1
 
     for categ in var_categoria:
         categ1 = categ['nome_categoria'].replace("_", " ").capitalize()
@@ -136,7 +135,6 @@ def listar_itens():
 @app.route('/listar_servicos', methods=['GET'])
 def listar_servicos():
     var_sevicos = get_servicos()
-
 
     return render_template("listar_servicos.html",var_sevicos=var_sevicos)
 
@@ -162,6 +160,7 @@ def historico_manutencao():
 @login_required
 def historico_veiculo():
     return render_template('historico_veiculo.html')
+
 
 @app.route('/cadastrar_viatura', methods=['GET', 'POST'])
 @login_required
@@ -439,6 +438,8 @@ def deletar_item(var_id):
     else:
         flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
         return redirect(url_for('listar_item'))
+
+
 
 @app.route('/pesquisa_viatura', methods=['POST'])
 @login_required

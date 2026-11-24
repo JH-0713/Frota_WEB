@@ -1,6 +1,6 @@
 import requests
 
-endereco = "http://10.135.232.25:5005"
+endereco = "http://10.135.232.13:5006"
 
 def get_officer(var_id):
     url = f"{endereco}/log_policial/{var_id}"
