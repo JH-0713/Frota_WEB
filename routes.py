@@ -1,6 +1,6 @@
 import requests
 
-endereco = "http://10.135.232.13:5006"
+endereco = "http://192.168.0.11:5005"
 
 def get_officer(var_id):
     url = f"{endereco}/log_policial/{var_id}"
@@ -160,6 +160,22 @@ def post_categoria(nome_categ):
 
 
 
+def post_servicos(viatura_id, tipo_manutencao, preco, policial_id, descricao=None):
+    url = f"{endereco}/post_ordem_servico"
+
+    dados = {
+        "viatura_id": viatura_id,
+        "policial_id": policial_id,
+        "tipo_manutencao": tipo_manutencao,
+        "status_os": "andamento",
+        "custo_total": preco,
+        "descricao": descricao
+    }
+
+    result_servico = requests.post(url=url, json=dados)
+    return result_servico.status_code
+
+
 def pesquisar_polical(nome):
     url = f"{endereco}/pesquisar_policial"
 
@@ -258,3 +274,26 @@ def delete_item(var_id):
     result_viatura = requests.delete(url)
 
     return result_viatura.status_code
+
+
+
+
+
+
+
+
+
+
+
+def pesquisar_viatura(prefixo):
+    url = f"{endereco}/pesquisar_viatura"
+
+    dados = {
+        "prefixo": prefixo
+    }
+
+    result_policial = requests.post(url=url, json=dados)
+
+    print("RESPOSTA DA API:", result_policial.json())
+
+    return result_policial.json(), result_policial.status_code

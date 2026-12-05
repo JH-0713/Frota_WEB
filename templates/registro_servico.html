@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div>
+        <h1>Registro de Ordem de Serviço</h1>
+        <p class="subtitulo">Preencha os dados abaixo para registrar uma nova manutenção na frota.</p>
+    </div>
+</div>
+
+<form action="{{ url_for('registro_servico') }}" method="post">
+    <div class="form-container">
+
+        <!-- LINHA 1: Viatura + Tipo -->
+        <div class="form-linha">
+            <div class="form-campo">
+                <label for="viatura">Viatura</label>
+                <select id="viatura" name="form_viatura" required>
+                    <option value="">Selecione a viatura...</option>
+                    {% for v in var_viaturas %}
+                    <option value="{{ v['id_viatura'] }}">
+                        {{ v['prefixo'] }} - {{ v['placa'] }} ({{ v['modelo'] }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-campo">
+                <label for="tipo">Tipo de Manutenção</label>
+                <select id="tipo" name="form_tipo" required>
+                    <option value="">Selecione o tipo</option>
+                    <option value="preventiva">Preventiva</option>
+                    <option value="corretiva">Corretiva</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- LINHA 2: Custo -->
+        <div class="form-linha">
+            <div class="form-campo full">
+                <label for="preco">Custo Total Estimado (R$)</label>
+                <input id="preco" name="form_preco" type="number" step="0.01" min="0.01"
+                       placeholder="0,00" required>
+            </div>
+        </div>
+
+        <!-- LINHA 3: Descrição -->
+        <div class="form-linha">
+            <div class="form-campo full">
+                <label for="descricao">Peças Trocadas / Descrição do Serviço</label>
+                <textarea id="descricao" name="form_descricao" rows="5"
+                          placeholder="Descreva as peças substituídas ou o serviço realizado..."></textarea>
+            </div>
+        </div>
+
+        <!-- BOTÕES -->
+        <div class="form-acoes">
+            <a class="btn-salvar bg-danger" href="{{ url_for('listar_servicos') }}">Voltar</a>
+            <button type="submit" class="btn-salvar bg-info">Finalizar Ordem de Serviço</button>
+        </div>
+
+    </div>
+</form>
+
+{% endblock content %}

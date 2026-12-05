@@ -1,6 +1,6 @@
 from datetime import timedelta, datetime
 from flask import Flask, jsonify, request, render_template, redirect, url_for, flash
-from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from routes import *
 import os
 # gera token
@@ -133,10 +133,10 @@ def listar_itens():
     return render_template('listar_itens.html', var_itens=var_itens, var_categoria=var_categoria)
 
 @app.route('/listar_servicos', methods=['GET'])
+@login_required
 def listar_servicos():
-    var_sevicos = get_servicos()
-
-    return render_template("listar_servicos.html",var_sevicos=var_sevicos)
+    var_servicos = get_servicos()
+    return render_template("listar_servicos.html", var_servicos=var_servicos)
 
 
 @app.route('/listar_info_viatura/<var_id>', methods=['GET'])
@@ -151,10 +151,43 @@ def listar_info_viatura(var_id):
 
 
 
-@app.route('/historico_manutencao', methods=['GET'])
+@app.route('/registro_servico', methods=['GET', 'POST'])
 @login_required
-def historico_manutencao():
-    return render_template('historico_manutencao.html')
+def registro_servico():
+    if request.method == "POST":
+        viatura_id = request.form.get('form_viatura')
+        tipo = request.form.get('form_tipo')
+        preco = request.form.get('form_preco')
+        descricao = request.form.get('form_descricao')
+
+        if not viatura_id or tipo not in ('preventiva', 'corretiva') or not preco:
+            flash("Preencha todos os campos", "danger")
+            return redirect(url_for('registro_servico'))
+
+        try:
+            preco = float(preco.replace(',', '.'))
+            ps1 = post_servicos(viatura_id=int(viatura_id),
+                                tipo_manutencao=tipo,
+                                preco=preco,
+                                policial_id=current_user.id_policial,
+                                descricao=descricao)
+            if ps1 == 201:
+                flash("Ordem de serviço registrada com sucesso!", "success")
+                return redirect(url_for('listar_servicos'))
+            flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', "danger")
+        except ValueError:
+            flash("Custo inválido", "danger")
+        except Exception as e:
+            print(f'Error: {e}')
+            flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
+        return redirect(url_for('registro_servico'))
+
+    var_viaturas = get_viatura()
+    return render_template('registro_servico.html', var_viaturas=var_viaturas)
+
+
+
+
 
 @app.route('/historico_veiculo', methods=['GET'])
 @login_required
