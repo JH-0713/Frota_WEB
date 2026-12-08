@@ -15,7 +15,9 @@
             </label>
 
         </form>
+        {% if g.usuario and g.usuario.papel == "admin" %}
         <a href="{{url_for('cadastrar_policial')}}" class="btn-incluir">Cadastrar Policial</a>
+        {% endif %}
     </div>
 </div>
 
@@ -29,7 +31,9 @@
             <th>Nome Completo</th>
             <th>Email</th>
             <th>Cargo/Patente</th>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <th>Ações</th>
+            {% endif %}
         </tr>
         </thead>
         <tbody>
@@ -39,10 +43,16 @@
             <td>{{ i['nome'] }}</td>
             <td>{{ i['email'] }}</td>
             <td>{{ i['cargo_patente'] }}</td>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <td class="acoes">
                 <a data-bs-toggle="modal" data-bs-target="#editar_policial{{i['id_policial']}}">✏️</a>
                 <a data-bs-toggle="modal" data-bs-target="#delete_policial{{i['id_policial']}}">🗑️</a>
             </td>
+            {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="9" class="text-center">Nenhum oficial encontrado.</td>
         </tr>
         {% endfor %}
         </tbody>

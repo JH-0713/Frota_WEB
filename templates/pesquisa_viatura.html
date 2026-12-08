@@ -14,8 +14,9 @@
             <label for="pesquisa_placa"></label>
             <input id="pesquisa_placa" name="form_pesquisa" type="text" placeholder="Buscar por numero do prefixo..." class="topbar-busca">
         </form>
-
+        {% if g.usuario and g.usuario.papel == "admin" %}
         <a href="{{url_for('cadastrar_viatura')}}" class="btn-incluir">Cadastrar Viatura</a>
+        {% endif %}
     </div>
 </div>
 
@@ -30,7 +31,9 @@
             <th>Ano</th>
             <th>Odômetro</th>
             <th>Status</th>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <th rowspan="2">Ações</th>
+            {% endif %}
         </tr>
         </thead>
         <tbody>
@@ -42,11 +45,17 @@
             <td>{{ i['ano'] }}</td>
             <td>{{ i['km_atual'] }} km</td>
             <td><span class="tag-cargo">{{ i['status_atual'] }}</span></td>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <td class="acoes">
                 <a data-bs-toggle="modal" data-bs-target="#editar_viatura{{i['id_viatura']}}">✏️</a>
                 <a data-bs-toggle="modal" data-bs-target="#delete_viatura{{i['id_viatura']}}">🗑️</a>
             </td>
+            {% endif %}
 
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="9" class="text-center">Nenhuma viatura encontrada.</td>
         </tr>
         {% endfor %}
         </tbody>

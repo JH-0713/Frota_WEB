@@ -15,7 +15,9 @@
                        class="topbar-busca">
             </label>
         </form>
+        {% if g.usuario and g.usuario.papel == "admin" %}
         <a href="{{url_for('cadastrar_policial')}}" class="btn-incluir">Cadastrar Policial</a>
+        {% endif %}
     </div>
 </div>
 
@@ -28,7 +30,9 @@
             <th>Nome Completo</th>
             <th>Email</th>
             <th>Cargo/Patente</th>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <th>Ações</th>
+            {% endif %}
         </tr>
         </thead>
         <tbody>
@@ -39,10 +43,16 @@
             <td>{{ i['nome'] }}</td>
             <td>{{ i['email'] }}</td>
             <td>{{ i['cargo_patente'] }}</td>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <td class="acoes">
                 <a data-bs-toggle="modal" data-bs-target="#editar_policial{{i['id_policial']}}">✏️</a>
                 <a data-bs-toggle="modal" data-bs-target="#delete_policial{{i['id_policial']}}">🗑️</a>
             </td>
+            {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="9" class="text-center">Nenhum oficial registrado.</td>
         </tr>
         {% endfor %}
 
@@ -64,29 +74,30 @@
                                 aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <label>
-                            Nome:
-                            <input type="text" name="form_nome" value="{{i['nome']}}">
-                        </label>
-                        <label>
-                            E-mail:
-                            <input type="email" name="form_email" value="{{i['email']}}">
-                        </label>
-
-                        <label>
-                            Cargo:
-                            <select name="form_cargo">
-                                {% for i2 in var_cargos %}
-                                {% if i2.id_cargo == i['cargo_patente'] %}
-                                <option value="{{i2['id_cargo']}}" selected>{{i2.nome_cargo}}</option>
-                                {% else %}
-                                <option value="{{i2['id_cargo']}}">{{i2.nome_cargo}}</option>
-                                {% endif %}
-                                {% endfor %}
-                            </select>
-                        </label>
-
-
+                        <div class="form-group">
+                            <label>
+                                Nome:
+                                <input class="modal-inputs form-control" type="text" name="form_nome"
+                                       value="{{i['nome']}}">
+                            </label>
+                            <label>
+                                E-mail:
+                                <input class="modal-inputs form-control" type="email" name="form_email"
+                                       value="{{i['email']}}">
+                            </label>
+                            <label>
+                                Cargo:
+                                <select class="modal-inputs form-control" name="form_cargo">
+                                    {% for i2 in var_cargos %}
+                                    {% if i2.id_cargo == i['cargo_patente'] %}
+                                    <option value="{{i2['id_cargo']}}" selected>{{i2.nome_cargo}}</option>
+                                    {% else %}
+                                    <option value="{{i2['id_cargo']}}">{{i2.nome_cargo}}</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </label>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="btn btn-info">Editar

@@ -11,10 +11,12 @@
     <div class="topbar-acoes">
         <form action="{{ url_for('pesquisa_viatura') }}" method="post">
             <label for="pesquisa_placa"></label>
-            <input id="pesquisa_placa" name="form_pesquisa" type="text" placeholder="Buscar por numero do prefixo..." class="topbar-busca">
+            <input id="pesquisa_placa" name="form_pesquisa" type="text" placeholder="Buscar por numero do prefixo..."
+                   class="topbar-busca">
         </form>
-
+        {% if g.usuario and g.usuario.papel == "admin" %}
         <a href="{{ url_for('cadastrar_viatura') }}" class="btn-incluir">Cadastrar Viatura</a>
+        {% endif %}
     </div>
 </div>
 
@@ -29,7 +31,9 @@
             <th>Ano</th>
             <th>Odômetro</th>
             <th>Status</th>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <th rowspan="2">Ações</th>
+            {% endif %}
         </tr>
         </thead>
         <tbody>
@@ -41,13 +45,20 @@
             <td>{{ viatura['ano'] }}</td>
             <td>{{ viatura['km_atual'] }} km</td>
             <td>{{ viatura['status_atual'] }}</td>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <td class="acoes">
                 <a href="{{ url_for('listar_info_viatura', var_id=viatura['id_viatura']) }}">📄</a>
                 <a data-bs-toggle="modal" data-bs-target="#editar_viatura{{ viatura['id_viatura'] }}">✏️</a>
                 <a data-bs-toggle="modal" data-bs-target="#delete_viatura{{ viatura['id_viatura'] }}">🗑️</a>
             </td>
+            {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="9" class="text-center">Nenhuma viatura registrada.</td>
         </tr>
         {% endfor %}
+
         </tbody>
     </table>
 
@@ -68,30 +79,35 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <label>
-                            Modelo:
-                            <select name="form-modelo">
-                                {% for modelo in var_modelos %}
-                                    {% if modelo.id_carro == viatura['modelo_id'] %}
-                                        <option value="{{ modelo.id_carro }}" selected>{{ modelo.modelo }}</option>
-                                    {% else %}
-                                        <option value="{{ modelo.id_carro }}">{{ modelo.modelo }}</option>
-                                    {% endif %}
-                                {% endfor %}
-                            </select>
-                        </label>
-                        <label>
-                            Odômetro:
-                            <input type="text" name="form-odometro" value="{{ viatura['km_atual'] }}">
-                        </label>
-                        <div class="d-flex justify-content-between">
+                        <div class="form-group">
+                            <div class="d-flex justify-content-between">
+                                <label>
+                                    Placa:
+                                    <input class="modal-inputs form-control" type="text" name="form-placa"
+                                           value="{{ viatura['placa'] }}">
+                                </label>
+                                <label>
+                                    Ano de Fabricação:
+                                    <input class="modal-inputs form-control" type="text" name="form-ano"
+                                           value="{{ viatura['ano'] }}">
+                                </label>
+                            </div>
                             <label>
-                                Placa:
-                                <input type="text" name="form-placa" value="{{ viatura['placa'] }}">
+                                Odômetro:
+                                <input class="modal-inputs form-control" type="text" name="form-odometro"
+                                       value="{{ viatura['km_atual'] }}">
                             </label>
                             <label>
-                                Ano de Fabricação:
-                                <input type="text" name="form-ano" value="{{ viatura['ano'] }}">
+                                Modelo:
+                                <select class="modal-inputs form-control" name="form-modelo">
+                                    {% for modelo in var_modelos %}
+                                    {% if modelo.id_carro == viatura['modelo_id'] %}
+                                    <option value="{{ modelo.id_carro }}" selected>{{ modelo.modelo }}</option>
+                                    {% else %}
+                                    <option value="{{ modelo.id_carro }}">{{ modelo.modelo }}</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
                             </label>
                         </div>
                     </div>

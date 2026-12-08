@@ -1,107 +1,181 @@
-from datetime import timedelta, datetime
-from flask import Flask, jsonify, request, render_template, redirect, url_for, flash
-from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from datetime import datetime
+from flask import Flask, jsonify, request, render_template, redirect, url_for, flash, g
 from routes import *
 import os
-# gera token
 from functools import wraps
 
+load_dotenv()
+
 app = Flask(__name__)
-app.config['SECRET_KEY'] = "VaiCagaRicardo"
+app.config['SECRET_KEY'] = os.getenv("SECRET_KEY")
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-login_manager = LoginManager()
-login_manager.login_view = 'login'
-login_manager.login_message = "Faça login para acessar o sistema"
 
-login_manager.init_app(app)
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
 
-class Policial(UserMixin):
-    def __init__(self,id_policial, nome):
-        self.id_policial = id_policial
-        self.nome = nome
+        if not session.get("access_token"):
+            flash(
+                "Você precisa estar logado",
+                "danger"
+            )
 
-    def get_id(self):
-        return str(self.id_policial)
+            return redirect(url_for("login"))
 
-@login_manager.user_loader
-def load_user(user_id):
-    try:
-        lgp1 = get_officer(var_id = user_id)
-        if lgp1[1] == 200:
-            dados = lgp1[0]
-            user_p = Policial(id_policial=dados['id_policial'], nome=dados['nome'])
+        try:
 
-            return user_p
+            dados, status = get_oficer()
 
-    except Exception as e:
-        print(f'Error: {e}')
-        return redirect(url_for('login'))
+            if status == 401:
+                session.clear()
+
+                flash(
+                    "Sessão inválida ou expirada",
+                    "danger"
+                )
+
+                return redirect(url_for("login"))
+
+            if status != 200:
+                return "Erro ao validar sessão", 503
+
+            g.usuario = dados
+
+        except requests.exceptions.RequestException:
+
+            return "API indisponível", 503
+
+        return f(*args, **kwargs)
+
+    return decorated_function
+
+def role_required(papel_exigido):
+    def decorator(f):
+        @wraps(f)
+        @login_required
+        def decorated_function(*args, **kwargs):
+            if g.usuario.get("papel") != papel_exigido:
+                flash(
+                    "Você não possui permissão",
+                    "danger"
+                )
+
+                return redirect(url_for("login"))
+
+            return f(*args, **kwargs)
+
+        return decorated_function
+
+    return decorator
+
+def formatar_data(data):
+    data = datetime.strptime(data, "%a, %d %b %Y %H:%M:%S GMT")
+    return data.strftime("%d/%m/%Y")
 
 @app.route('/')
 def index():
     return redirect(url_for('login'))
 
-
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    return render_template('dashboard.html')
+    if g.usuario.get("papel") == "admin":
+        total_viaturas = len(get_viatura())
+        disponiveis = get_count_viatura('disponiveis')
+        manutencao = get_count_viatura('atencao')
+        indisponiveis = get_count_viatura('oficina')
 
+        if total_viaturas > 0:
+            taxa_disponibilidade = round(
+                (disponiveis / total_viaturas) * 100, 2
+            )
+        else:
+            taxa_disponibilidade = None
+
+        var_dados = {
+            "total_viaturas": total_viaturas,
+            "disponiveis": disponiveis,
+            "manutencao": manutencao,
+            "indisponiveis": indisponiveis,
+            "taxa_disponibilidade": taxa_disponibilidade,
+        }
+
+    else:
+        quant_check = get_count_check(g.usuario.get("id_policial"))
+
+        var_dados = {
+            "quant_check": quant_check
+        }
+
+    return render_template('dashboard.html',
+                           var_dados=var_dados
+                           )
+
+#########  <a href="{{ url_for('listar_checklits') }}">Checklists</a>
 @app.route('/frota', methods=['GET'])
 @login_required
 def frota():
     return render_template('frota.html')
+
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == "POST":
         email = request.form.get('email')
         senha = request.form.get('senha')
-        print('form',email, senha)
         if not email or not senha:
             flash("Preencha todos os campos", "danger")
             return redirect(url_for('login'))
 
         try:
-            plg1 = login_usuario(email, senha)
-            print(f'log_user: {plg1[0]}')
+            plg1, status = login_usuario(email, senha)
 
-            if plg1[1] == 201:
-                dados_p = plg1[0]['user']
+            if status == 201 and plg1.get("access_token"):
 
+                session.clear()
 
-                user_l = Policial(id_policial=dados_p['id_policial'], nome=dados_p['nome'])
+                session['access_token'] = plg1['access_token']
 
-                login_user(user_l)
+                session['usuario'] = plg1['user']
 
                 flash('Login realizado com sucesso!', 'success')
                 return redirect(url_for('dashboard'))
+
             else:
-                flash('Usuário ou senha incorretos','danger')
+                flash('Usuário ou senha incorretos', 'danger')
                 return redirect(url_for('login'))
+
         except Exception as e:
             print(f'Error: {e}')
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('login'))
 
-    var_cargos = get_cargo()
-    return render_template('login.html', var_cargos=var_cargos)
+    var_cargos, status = get_cargo_cadastro()
+    if status == 200:
+        return render_template('login.html', var_cargos=var_cargos)
+    else:
+        return render_template('login.html', var_cargos=[])
+
 
 @app.route('/logout')
 @login_required
 def logout():
-    logout_user()
+    session.clear()
     return redirect(url_for('login'))
 
-@app.route('/listar_policial', methods=['GET','POST'])
+
+@app.route('/listar_policial', methods=['GET', 'POST'])
 @login_required
 def listar_policial():
     var_policial = get_policial()
-    var_cargos = get_cargo()
+    var_cargos, status = get_cargo()
 
-    return render_template('listar_policial.html', var_policial=var_policial,var_cargos=var_cargos)
+    return render_template('listar_policial.html', var_policial=var_policial, var_cargos=var_cargos)
+
 
 @app.route('/listar_viatura', methods=['GET'])
 @login_required
@@ -112,8 +186,8 @@ def listar_viatura():
         status = i['status_atual'].capitalize()
         i['status_atual'] = status
 
-
     return render_template('listar_viatura.html', var_viatura=var_viatura, var_modelos=var_modelos)
+
 
 @app.route('/listar_itens', methods=['GET'])
 @login_required
@@ -132,11 +206,25 @@ def listar_itens():
 
     return render_template('listar_itens.html', var_itens=var_itens, var_categoria=var_categoria)
 
+
 @app.route('/listar_servicos', methods=['GET'])
 @login_required
 def listar_servicos():
     var_servicos = get_servicos()
     return render_template("listar_servicos.html", var_servicos=var_servicos)
+
+@app.route('/listar_checklits_id/<var_id>',methods=['GET'])
+@login_required
+def listar_checklits_id(var_id):
+    var_checklists,status = get_checklit_id(var_id)
+
+    if status == 200:
+        for i in var_checklists:
+            new_data = i['data_hora']
+            i['data_hora'] = formatar_data(new_data)
+        return render_template("listar_checklits.html", var_checklists=var_checklists)
+    else:
+        return render_template("listar_checklits.html", var_checklists=[])
 
 
 @app.route('/listar_info_viatura/<var_id>', methods=['GET'])
@@ -146,9 +234,6 @@ def listar_info_viatura(var_id):
     var_modelos = get_modelo()
 
     return render_template('info_viatura.html', var_info=var_info_v, var_modelos=var_modelos)
-
-
-
 
 
 @app.route('/registro_servico', methods=['GET', 'POST'])
@@ -169,7 +254,7 @@ def registro_servico():
             ps1 = post_servicos(viatura_id=int(viatura_id),
                                 tipo_manutencao=tipo,
                                 preco=preco,
-                                policial_id=current_user.id_policial,
+                                policial_id=g.usuario['id_policial'],
                                 descricao=descricao)
             if ps1 == 201:
                 flash("Ordem de serviço registrada com sucesso!", "success")
@@ -184,9 +269,6 @@ def registro_servico():
 
     var_viaturas = get_viatura()
     return render_template('registro_servico.html', var_viaturas=var_viaturas)
-
-
-
 
 
 @app.route('/historico_veiculo', methods=['GET'])
@@ -223,7 +305,8 @@ def cadastrar_viatura():
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('cadastrar_viatura'))
     var_modelos = get_modelo()
-    return render_template('cadastro_viatura.html',var_modelos=var_modelos)
+    return render_template('cadastro_viatura.html', var_modelos=var_modelos)
+
 
 @app.route('/cadastrar_policial', methods=['GET', 'POST'])
 @login_required
@@ -240,26 +323,30 @@ def cadastrar_policial():
             return redirect(url_for('cadastrar_policial'))
 
         try:
-            pp1 = post_policial(nome=nome, email=email, senha=senha,cargo_patente=cargo)
+            pp1 = post_policial(nome=nome, email=email, senha=senha, cargo_patente=cargo)
 
             if pp1 == 201:
-                flash("Viatura cadastrada com sucesso!", "success")
+                flash("Policial cadastrado com sucesso!", "success")
                 return redirect(url_for('listar_policial'))
             else:
                 flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', "danger")
-                return redirect(url_for('cadastrar_policial'))
+                return redirect(request.referrer)
 
         except Exception as e:
             print(f'Error: {e}')
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('cadastrar_policial'))
 
-    var_cargos = get_cargo()
+    var_cargos, status = get_cargo()
+    if status != 200:
+        flash("Não foi possível carregar os cargos", "danger")
+        var_cargos = []
+
     for i in var_cargos:
         nome_c = i['nome_cargo'].replace("-", " ")
         nome_c1 = nome_c.replace("_", " ")
         i['nome_cargo'] = nome_c1
-    return render_template('cadastro_policial.html',var_cargos=var_cargos)
+    return render_template('cadastro_policial.html', var_cargos=var_cargos)
 
 @app.route('/cadastrar_item', methods=['GET', 'POST'])
 @login_required
@@ -276,7 +363,8 @@ def cadastrar_item():
             return redirect(url_for('cadastrar_item'))
 
         try:
-            pi1 = post_item(nome_item=nome, descricao=descricao, categoria_falha=categoria, valor_unitario=valor_unitario)
+            pi1 = post_item(nome_item=nome, descricao=descricao, categoria_falha=categoria,
+                            valor_unitario=valor_unitario)
 
             if pi1 == 201:
                 flash("Viatura cadastrada com sucesso!", "success")
@@ -296,6 +384,7 @@ def cadastrar_item():
         categ1 = categ['nome_categoria'].replace("_", " ").capitalize()
         categ['nome_categoria'] = categ1
     return render_template('cadastro_item.html', var_categoria=var_categoria)
+
 
 @app.route('/cadastrar_cargo', methods=['POST'])
 @login_required
@@ -322,6 +411,7 @@ def cadastrar_cargo():
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(request.referrer)
 
+
 @app.route('/cadastrar_modelo', methods=['POST'])
 @login_required
 def cadastrar_modelo():
@@ -346,8 +436,6 @@ def cadastrar_modelo():
             print(f'Error: {e}')
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('cadastrar_viatura'))
-
-
 
 
 @app.route('/editar_viatura/<var_id>', methods=['POST'])
@@ -378,6 +466,7 @@ def editar_viatura(var_id):
             print(f'Error: {e}')
             return redirect(url_for('listar_viatura'))
 
+
 @app.route('/editar_policial/<var_id>', methods=['POST'])
 @login_required
 def editar_policial(var_id):
@@ -391,7 +480,7 @@ def editar_policial(var_id):
             return redirect(url_for('listar_policial'))
         try:
             put_p1 = put_policial(nome=nome, email=email, cargo_patente=cargo,
-                                 var_id=var_id)
+                                  var_id=var_id)
 
             if put_p1 == 200:
                 flash("Policial editada com sucesso", "success")
@@ -404,6 +493,7 @@ def editar_policial(var_id):
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             print(f'Error: {e}')
             return redirect(url_for('listar_policial'))
+
 
 @app.route('/editar_item/<var_id>', methods=['POST'])
 @login_required
@@ -419,7 +509,7 @@ def editar_item(var_id):
             return redirect(url_for('listar_responsavel'))
         try:
             put_r1 = put_item(nome_item=nome, descricao=descricao, categoria=categoria, valor_unitario=valor,
-                                 var_id=var_id)
+                              var_id=var_id)
 
             if put_r1 == 200:
                 flash("Item editada com sucesso", "success")
@@ -432,7 +522,6 @@ def editar_item(var_id):
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             print(f'Error: {e}')
             return redirect(url_for('listar_responsavel'))
-
 
 
 @app.route('/deletar_viatura/<var_id>', methods=['POST'])
@@ -448,6 +537,7 @@ def deletar_viatura(var_id):
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('listar_viatura'))
 
+
 @app.route('/deletar_policial/<var_id>', methods=['POST'])
 @login_required
 def deletar_policial(var_id):
@@ -460,6 +550,7 @@ def deletar_policial(var_id):
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('listar_policial'))
 
+
 @app.route('/deletar_item/<var_id>', methods=['POST'])
 @login_required
 def deletar_item(var_id):
@@ -471,7 +562,6 @@ def deletar_item(var_id):
     else:
         flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
         return redirect(url_for('listar_item'))
-
 
 
 @app.route('/pesquisa_viatura', methods=['POST'])
@@ -492,13 +582,14 @@ def pesquisa_viatura():
         print('status', var_pesquisa_v[1])
         if var_pesquisa_v[1] == 200:
             flash(f'Resultado da pesquisa: {v_text}', 'success')
-            return render_template('pesquisa_viatura.html',var_viatura=var_pesquisa_v[0],var_modelos=var_modelo)
+            return render_template('pesquisa_viatura.html', var_viatura=var_pesquisa_v[0], var_modelos=var_modelo)
         elif var_pesquisa_v[1] == 400:
             flash(f'Item não encontrado', 'danger')
             return redirect(url_for('listar_viatura'))
         else:
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('listar_viatura'))
+
 
 @app.route('/pesquisa_itens', methods=['POST'])
 @login_required
@@ -515,13 +606,14 @@ def pesquisa_itens():
         if var_pesquisa_i[1] == 200:
             flash(f'Resultado da pesquisa: {v_text}', 'success')
             var_categ = get_categoria()
-            return render_template('pesquisa_itens.html',var_itens=var_pesquisa_i[0], var_categ=var_categ)
+            return render_template('pesquisa_itens.html', var_itens=var_pesquisa_i[0], var_categ=var_categ)
         elif var_pesquisa_i[1] == 400:
             flash(f'Item não encontrado', 'danger')
             return redirect(url_for('listar_itens'))
         else:
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('listar_itens'))
+
 
 @app.route('/pesquisa_policiais', methods=['POST'])
 @login_required
@@ -533,22 +625,20 @@ def pesquisa_policiais():
             return redirect(url_for('listar_policial'))
 
         var_pesquisa_p = pesquisar_polical(nome)
-        var_cargos = get_cargo()
+        var_cargos, status = get_cargo()
 
-        print('asd',var_pesquisa_p[0])
+        print('asd', var_pesquisa_p[0])
 
         if var_pesquisa_p[1] == 200:
             flash(f'Resultado da pesquisa: {nome}', 'success')
 
-            return render_template('pesquisa_policiais.html',var_policiais=var_pesquisa_p[0], var_cargos=var_cargos)
+            return render_template('pesquisa_policiais.html', var_policiais=var_pesquisa_p[0], var_cargos=var_cargos)
         elif var_pesquisa_p[1] == 400:
             flash(f'Item não encontrado', 'danger')
             return redirect(url_for('listar_policial'))
         else:
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('listar_policial'))
-
-
 
 
 @app.route('/historicoManutencao')

@@ -15,7 +15,9 @@
             <input id="pesquisa_item" name="form_pesquisa" type="text" placeholder="Buscar pelo nome..."
                    class="filtro-busca">
         </form>
+        {% if g.usuario and g.usuario.papel == "admin" %}
         <a href="{{url_for('cadastrar_item')}}" class="btn-incluir">Cadastrar Item</a>
+        {% endif %}
     </div>
 </div>
 
@@ -29,7 +31,9 @@
             <th>Descrição</th>
             <th>Categoria</th>
             <th>Valor Unit.</th>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <th>Ações</th>
+            {% endif %}
         </tr>
         </thead>
         <tbody>
@@ -40,10 +44,16 @@
             <td>{{ item['descricao'] }}</td>
             <td>{{ item['categoria'] }}</td>
             <td>R$ {{ item['valor_unitario'] }}</td>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <td class="acoes">
                 <a data-bs-toggle="modal" data-bs-target="#editar_item_{{item['id_item']}}">✏️</a>
                 <a data-bs-toggle="modal" data-bs-target="#delete_item{{item['id_item']}}">🗑️</a>
             </td>
+            {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="9" class="text-center">Nenhum item registrado.</td>
         </tr>
         {% endfor %}
         </tbody>
@@ -64,30 +74,34 @@
                                 aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <label>
-                            Nome:
-                            <input type="text" name="form-odometro" value="{{i['nome_item']}}">
-                        </label>
-                        <label>
-                            Descrição:
-                            <input type="text" name="form_email" value="{{i['descricao']}}">
-                        </label>
-                        <label>
-                            Categoria:
-                            <select name="form-modelo">
-                                {% for i2 in var_categoria %}
-                                {% if i2.id_categoria == i['categoria'] %}
-                                <option value="{{i2['id_categoria']}}" selected>{{i2['nome_categoria']}}</option>
-                                {% else %}
-                                <option value="{{i2['id_categoria']}}">{{i2['nome_categoria']}}</option>
-                                {% endif %}
-                                {% endfor %}
-                            </select>
-                        </label>
-                        <label>
-                            Valor:
-                            <input type="text" name="form-placa" value="{{i['valor_unitario']}}">
-                        </label>
+                        <div class="form-group">
+                            <label>
+                                Nome:
+                                <input class="modal-inputs form-control" type="text" name="form_nome"
+                                       value="{{i['nome_item']}}">
+                            </label>
+                            <label>
+                                Descrição:
+                                <textarea class="modal-inputs form-control" style="resize: none;" id="w3review" name="w3review">{{i['descricao']}}</textarea>
+                            </label>
+                            <label>
+                                Categoria:
+                                <select class="modal-inputs form-control" name="form_categoria">
+                                    {% for i2 in var_categoria %}
+                                    {% if i2.id_categoria == i['categoria'] %}
+                                    <option value="{{i2['id_categoria']}}" selected>{{i2['nome_categoria']}}</option>
+                                    {% else %}
+                                    <option value="{{i2['id_categoria']}}">{{i2['nome_categoria']}}</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <label>
+                                Valor:
+                                <input class="modal-inputs form-control" type="number" name="form_valor"
+                                       value="{{i['valor_unitario']}}">
+                            </label>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="btn btn-info">Editar

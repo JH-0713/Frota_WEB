@@ -12,7 +12,9 @@
             <label for="pesquisa_item"></label>
             <input id="pesquisa_item" name="form_pesquisa" type="text" placeholder="Buscar pelo nome..." class="filtro-busca">
         </form>
+        {% if g.usuario and g.usuario.papel == "admin" %}
         <a href="{{url_for('cadastrar_item')}}" class="btn-incluir">Cadastrar Item</a>
+        {% endif %}
     </div>
 </div>
 
@@ -26,7 +28,9 @@
             <th>Descrição</th>
             <th>Categoria</th>
             <th>Valor Unit.</th>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <th>Ações</th>
+            {% endif %}
         </tr>
         </thead>
         <tbody>
@@ -37,10 +41,16 @@
             <td>{{ item['descricao'] }}</td>
             <td>{{ item['categoria'] }}</td>
             <td>R$ {{ item['valor_unitario'] }}</td>
+            {% if g.usuario and g.usuario.papel == "admin" %}
             <td class="acoes">
                 <a data-bs-toggle="modal" data-bs-target="#editar_item_{{item['id_item']}}">✏️</a>
                 <a data-bs-toggle="modal" data-bs-target="#delete_item{{item['id_item']}}">🗑️</a>
             </td>
+            {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="9" class="text-center">Nenhuma item encontrado.</td>
         </tr>
         {% endfor %}
         </tbody>

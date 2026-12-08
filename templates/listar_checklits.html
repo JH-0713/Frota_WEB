@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div>
+        <h1>Listagem de Checklists</h1>
+        <p class="subtitulo">
+            Consulte os registros de inspeção das viaturas.
+        </p>
+    </div>
+
+    <div class="topbar-acoes">
+        <form method="get">
+            <input
+                    id="pesquisa_checklist"
+                    name="form_pesquisa"
+                    type="text"
+                    placeholder="Buscar por número do prefixo..."
+                    class="topbar-busca"
+                    aria-label="Buscar por prefixo"
+            >
+        </form>
+    </div>
+</div>
+
+<!-- TABELA -->
+<div class="tabela-container" style="overflow-x: auto;">
+
+    <table class="tabela-viaturas">
+
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Viatura</th>
+            <th>Policial</th>
+            <th>Data / Hora</th>
+            <th>Óleo</th>
+            <th>Pneus</th>
+            <th>Giroflex</th>
+            <th>Sirene</th>
+            <th>Rádio</th>
+            <th>Kit de Emergência</th>
+            <th>Tipo</th>
+            <th>KM de Abertura</th>
+            <th>Relatório</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        {% for check in var_checklists %}
+
+        <tr>
+            <!-- ID -->
+            <td>
+                <span class="tag-id">
+                    {{ check['id_checklist'] }}
+                </span>
+            </td>
+
+            <!-- VIATURA -->
+            <td>
+                <strong>{{ check.viatura['prefixo'] }}</strong>
+            </td>
+
+            <!-- POLICIAL -->
+            <td>
+                <strong>{{ check.policial['nome'] }}</strong>
+            </td>
+
+            <!-- DATA E HORA -->
+            <td>{{ check['data_hora'] }}</td>
+
+            <!-- NÍVEL DE ÓLEO -->
+            <td>
+                {% if check['nivel_oleo'] == 'alto' %}
+                <span class="badge-estoque normal">Alto</span>
+
+                {% elif check['nivel_oleo'] == 'medio' %}
+                <span class="badge-estoque atencao">Médio</span>
+
+                {% elif check['nivel_oleo'] == 'baixo' %}
+                <span class="badge-estoque critico">Baixo</span>
+                {% endif %}
+            </td>
+
+            <!-- PNEUS -->
+            <td>
+                {% if check['status_pneu'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+
+                {% elif check['status_pneu'] == 'intermediario' %}
+                <span class="badge-estoque atencao">Intermediário</span>
+
+                {% elif check['status_pneu'] == 'ruim' %}
+                <span class="badge-estoque critico">Ruim</span>
+                {% endif %}
+            </td>
+
+            <!-- GIROFLEX -->
+            <td>
+                {% if check['giroflex'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+                {% else %}
+                <span class="badge-estoque critico">Falta</span>
+                {% endif %}
+            </td>
+
+            <!-- SIRENE -->
+            <td>
+                {% if check['sirene'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+                {% else %}
+                <span class="badge-estoque critico">Falta</span>
+                {% endif %}
+            </td>
+
+            <!-- RÁDIO -->
+            <td>
+                {% if check['radio'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+                {% else %}
+                <span class="badge-estoque critico">Falta</span>
+                {% endif %}
+            </td>
+
+            <!-- KIT DE EMERGÊNCIA -->
+            <td>
+                {% if check['kit_emergencia'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+                {% else %}
+                <span class="badge-estoque critico">Falta</span>
+                {% endif %}
+            </td>
+
+            <!-- TIPO DE CHECKLIST -->
+            <td>
+                {% if check['status_check'] == 'abertura' %}
+                <span class="tag-cargo azul">Abertura</span>
+                {% else %}
+                <span class="tag-cargo cinza">Fechamento</span>
+                {% endif %}
+            </td>
+
+            <!-- QUILOMETRAGEM -->
+            <td>{{ check['km_abertura'] }} km</td>
+
+
+            <!-- RELATÓRIO -->
+            <td class="acoes">
+
+                <a data-bs-toggle="modal"
+                   data-bs-target="#relatorio{{ check['id_checklist'] }}"
+                   title="Visualizar relatório">
+
+                    📄
+
+                </a>
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="13" class="text-center">
+                Nenhum checklist registrado.
+            </td>
+        </tr>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+<!-- MODAL DE RELATÓRIO -->
+<!-- MODAL DE RELATÓRIO -->
+<!-- MODAL DE RELATÓRIO -->
+{% for check in var_checklists %}
+
+<div class="modal fade"
+     id="relatorio{{ check['id_checklist'] }}"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <!-- HEADER -->
+            <div class="modal-header">
+
+                <h1 class="modal-title fs-5">
+                    <i class="bi bi-clipboard-data text-primary fs-6"></i>
+                    Relatório do Checklist: {{ check['id_checklist'] }}
+                </h1>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Fechar">
+                </button>
+
+            </div>
+
+            <!-- BODY -->
+            <div class="modal-body">
+
+                <!-- INFORMAÇÕES GERAIS -->
+                <h6>
+                    <strong>Viatura:</strong>
+                    {{ check.viatura['modelo'] }} -
+                    {{ check.viatura['prefixo'] }}
+                </h6>
+
+                <h6>
+                    <strong>Policial:</strong>
+                    {{ check.policial['nome'] }} -
+                    {{ check.policial['matricula'] }}
+                </h6>
+
+                <h6>
+                    <strong>Data:</strong>
+                    {{ check['data_hora'] }}
+                </h6>
+
+                <h6>
+                    <strong>Tipo de checklist:</strong>
+
+                    {% if check['status_check'] == 'abertura' %}
+                    <span class="tag-cargo azul">Abertura</span>
+                    {% else %}
+                    <span class="tag-cargo cinza">Fechamento</span>
+                    {% endif %}
+                </h6>
+
+                <h6>
+                    <strong>Quilometragem:</strong>
+                    {{ check['km_abertura'] }} km
+                </h6>
+
+                <hr>
+
+                <h6 class="mb-3">
+                    <strong>Condições da viatura</strong>
+                </h6>
+
+                <!-- STATUS DA VIATURA -->
+                <div class="tabela-container">
+
+                    <div class="relatorio-status">
+
+                        <span>
+                            <i class="bi bi-droplet"></i>
+                            Nível do óleo
+                        </span>
+
+                        {% if check['nivel_oleo'] == 'alto' %}
+                        <span class="badge-estoque-relatorio normal">Alto</span>
+                        {% elif check['nivel_oleo'] == 'medio' %}
+                        <span class="badge-estoque-relatorio atencao">Médio</span>
+                        {% elif check['nivel_oleo'] == 'baixo' %}
+                        <span class="badge-estoque-relatorio critico">Baixo</span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="relatorio-status">
+
+                        <span>
+                            <i class="bi bi-circle"></i>
+                            Condição dos pneus
+                        </span>
+
+                        {% if check['status_pneu'] == 'ok' %}
+                        <span class="badge-estoque-relatorio normal">OK</span>
+                        {% elif check['status_pneu'] == 'intermediario' %}
+                        <span class="badge-estoque-relatorio atencao">Intermediário</span>
+                        {% elif check['status_pneu'] == 'ruim' %}
+                        <span class="badge-estoque-relatorio critico">Ruim</span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="relatorio-status">
+
+                        <span>
+                            <i class="bi bi-lightbulb"></i>
+                            Giroflex
+                        </span>
+
+                        {% if check['giroflex'] == 'ok' %}
+                        <span class="badge-estoque-relatorio normal">OK</span>
+                        {% else %}
+                        <span class="badge-estoque-relatorio critico">Falta</span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="relatorio-status">
+
+                        <span>
+                            <i class="bi bi-megaphone"></i>
+                            Sirene
+                        </span>
+
+                        {% if check['sirene'] == 'ok' %}
+                        <span class="badge-estoque-relatorio normal">OK</span>
+                        {% else %}
+                        <span class="badge-estoque-relatorio critico">Falta</span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="relatorio-status">
+
+                        <span>
+                            <i class="bi bi-broadcast"></i>
+                            Rádio
+                        </span>
+
+                        {% if check['radio'] == 'ok' %}
+                        <span class="badge-estoque-relatorio normal">OK</span>
+                        {% else %}
+                        <span class="badge-estoque-relatorio critico">Falta</span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="relatorio-status">
+
+                        <span>
+                            <i class="bi bi-heart-pulse"></i>
+                            Kit de emergência
+                        </span>
+
+                        {% if check['kit_emergencia'] == 'ok' %}
+                        <span class="badge-estoque-relatorio normal">OK</span>
+                        {% else %}
+                        <span class="badge-estoque-relatorio critico">Falta</span>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <!-- RELATÓRIO DE PROBLEMAS -->
+                <h6>
+                    <strong>Relatório de problemas</strong>
+                </h6>
+
+                <div class="tabela-container p-3 bg-light">
+
+                    {% if check['relatorio_problema'] %}
+                        {{ check['relatorio_problema'] }}
+                    {% else %}
+                        Nenhum problema relatado.
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Fechar
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endfor %}
+{% endblock content %}

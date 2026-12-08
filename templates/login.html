@@ -23,7 +23,7 @@
             {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
             {% for category, message in messages %}
-            <strong><span style="color: red">{{ message }}</span></strong>.
+            <strong><span style="color: red">{{ message }}</span></strong>
             {% endfor %}
             {% endif %}
             {% endwith %}
@@ -40,61 +40,10 @@
                 </div>
 
                 <button type="submit" class="botao-entrar">Entrar no Sistema</button>
-                Não possui usuario? <a style="color: #4a9eff; text-decoration: underline" data-bs-toggle="modal"
-                                       data-bs-target="#cadastro_policial">Clique aqui!</a>
             </form>
         </div>
     </div>
 </main>
-
-<div class="modal fade" id="cadastro_policial" tabindex="-1"
-     aria-labelledby="mostrar_cadastrar_policial"
-     aria-hidden="true">
-    <form id="form-editar" action="{{ url_for('cadastrar_policial') }}"
-          method="post">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h1 class="modal-title fs-5" id="mostrar_cadastrar_policial"><i
-                            class="bi bi-pencil-square text-primary fs-6"></i> Cadastar Policial
-                    </h1>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"
-                            aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <label>
-                        Nome:
-                        <input type="text" name="form_nome">
-                    </label>
-                    <label>
-                        E-mail:
-                        <input type="email" name="form_email">
-                    </label>
-                    <label>
-                        Senha:
-                        <input type="password" name="form_senha">
-                    </label>
-                    <label>
-                        Cargo:
-                        <select id="form_cargo" name="form_cargo">
-                            <option value="None" selected>Selecione o cargo...</option>
-                            {% for i in var_cargos %}
-                            <option value="{{i.id_cargo}}">{{i.nome_cargo}}</option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                </div>
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-info">Cadastrar
-                    </button>
-                    <button type="button" class="btn btn-secondary"
-                            data-bs-dismiss="modal">Fechar
-                    </button>
-                </div>
-            </div>
-        </div>
-    </form>
-</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
