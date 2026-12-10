@@ -3,6 +3,11 @@ from flask import Flask, jsonify, request, render_template, redirect, url_for, f
 from routes import *
 import os
 from functools import wraps
+from base64 import b64encode
+from io import BytesIO
+
+from matplotlib.figure import Figure
+
 
 load_dotenv()
 
@@ -13,6 +18,11 @@ app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
+
+def grafico_png(figura):
+    with BytesIO() as arquivo:
+        figura.savefig(arquivo, format="png", dpi=120)
+        return b64encode(arquivo.getvalue()).decode("ascii")
 
 def login_required(f):
     @wraps(f)
@@ -85,14 +95,12 @@ def index():
 def dashboard():
     if g.usuario.get("papel") == "admin":
         total_viaturas = len(get_viatura())
-        disponiveis = get_count_viatura('disponiveis')
-        manutencao = get_count_viatura('atencao')
+        disponiveis = get_count_viatura('disponivel')
+        manutencao = get_count_viatura('alerta')
         indisponiveis = get_count_viatura('oficina')
 
         if total_viaturas > 0:
-            taxa_disponibilidade = round(
-                (disponiveis / total_viaturas) * 100, 2
-            )
+            taxa_disponibilidade = int((disponiveis / total_viaturas) * 100)
         else:
             taxa_disponibilidade = None
 
@@ -103,6 +111,74 @@ def dashboard():
             "indisponiveis": indisponiveis,
             "taxa_disponibilidade": taxa_disponibilidade,
         }
+
+        situacoes = ["Disponíveis", "Manutenção","Indisponíveis" ]
+        quantidades = [disponiveis, manutencao, indisponiveis]
+        cores = ["#15803d", "#d97706", "#dc2626"]
+
+        # Gráfico de colunas
+        figura_barras = Figure(figsize=(4.6, 2.7), layout="constrained")
+        eixo = figura_barras.subplots()
+
+        barras = eixo.bar(situacoes, quantidades, color=cores)
+        eixo.bar_label(barras, padding=3)
+        eixo.set_ylabel("Viaturas")
+        eixo.set_ylim(0, max(1, max(quantidades)) * 1.2)
+
+        var_dados["grafico_barras"] = grafico_png(figura_barras)
+
+        # Gráfico de pizza
+        var_dados["grafico_pizza"] = None
+
+        if sum(quantidades) > 0:
+            figura_pizza = Figure(figsize=(4.6, 2.7), layout="constrained")
+            eixo = figura_pizza.subplots()
+
+            eixo.pie(
+                quantidades,
+                colors=cores,
+                startangle=90,
+                autopct=lambda percentual: f"{percentual:.0f}%" if percentual else "",
+            )
+            eixo.legend(situacoes, loc="center left", bbox_to_anchor=(1, 0.5))
+
+            var_dados["grafico_pizza"] = grafico_png(figura_pizza)
+
+        # Barras horizontais com os valores de exemplo do HTML
+        var_dados["grafico_falhas"] = None
+        var_dados["erro_falhas"] = False
+        try:
+            var_falhas, status = get_count_falhas()
+            if status == 200 and isinstance(var_falhas, list):
+
+                if var_falhas:
+                    figura_falhas = Figure(
+                        figsize=(4.6, 2.7),
+                        layout="constrained"
+                    )
+                    eixo = figura_falhas.subplots()
+                    motivos = []
+                    percentuais = []
+                    for i in var_falhas:
+                        motivos.append(i["motivo"])
+                        percentuais.append(i["percentual"])
+                    barras = eixo.barh(
+                        motivos,
+                        percentuais,
+                        color="#0f172a"
+                    )
+                    eixo.bar_label(barras, fmt="%.1f%%", padding=3)
+                    eixo.set_xlim(0, 118)
+                    eixo.invert_yaxis()
+                    eixo.set_xticks([])
+                    var_dados["grafico_falhas"] = grafico_png(
+                        figura_falhas
+                    )
+            else:
+                var_dados["erro_falhas"] = True
+
+        except requests.exceptions.RequestException:
+            var_dados["erro_falhas"] = True
 
     else:
         quant_check = get_count_check(g.usuario.get("id_policial"))
@@ -213,10 +289,14 @@ def listar_servicos():
     var_servicos = get_servicos()
     return render_template("listar_servicos.html", var_servicos=var_servicos)
 
-@app.route('/listar_checklits_id/<var_id>',methods=['GET'])
+@app.route('/listar_checklists',methods=['GET'])
+@app.route('/listar_checklists/<var_id>',methods=['GET'])
 @login_required
-def listar_checklits_id(var_id):
-    var_checklists,status = get_checklit_id(var_id)
+def listar_checklists(var_id=None):
+    if var_id:
+        var_checklists, status = get_checklist_id(var_id)
+    else:
+        var_checklists, status = get_checklists()
 
     if status == 200:
         for i in var_checklists:
@@ -224,8 +304,8 @@ def listar_checklits_id(var_id):
             i['data_hora'] = formatar_data(new_data)
         return render_template("listar_checklits.html", var_checklists=var_checklists)
     else:
+        flash("Erro ao tentar exibir Checklits")
         return render_template("listar_checklits.html", var_checklists=[])
-
 
 @app.route('/listar_info_viatura/<var_id>', methods=['GET'])
 @login_required
@@ -237,8 +317,9 @@ def listar_info_viatura(var_id):
 
 
 @app.route('/registro_servico', methods=['GET', 'POST'])
+@app.route('/registro_servico/<var_id>', methods=['GET'])
 @login_required
-def registro_servico():
+def registro_servico(var_id=None):
     if request.method == "POST":
         viatura_id = request.form.get('form_viatura')
         tipo = request.form.get('form_tipo')
@@ -267,7 +348,11 @@ def registro_servico():
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
         return redirect(url_for('registro_servico'))
 
-    var_viaturas = get_viatura()
+    if var_id:
+        var_viaturas = get_info_viatura(var_id)
+        print('var_via + id',var_viaturas)
+    else:
+        var_viaturas = get_viatura()
     return render_template('registro_servico.html', var_viaturas=var_viaturas)
 
 
@@ -624,21 +709,41 @@ def pesquisa_policiais():
             flash("Preencha todos os campos", "danger")
             return redirect(url_for('listar_policial'))
 
-        var_pesquisa_p = pesquisar_polical(nome)
+        var_pesquisa_p, status_p = pesquisar_polical(nome)
         var_cargos, status = get_cargo()
 
-        print('asd', var_pesquisa_p[0])
+        print('asd', var_pesquisa_p)
 
-        if var_pesquisa_p[1] == 200:
+        if status_p == 200:
             flash(f'Resultado da pesquisa: {nome}', 'success')
-
-            return render_template('pesquisa_policiais.html', var_policiais=var_pesquisa_p[0], var_cargos=var_cargos)
-        elif var_pesquisa_p[1] == 400:
+            return render_template('pesquisa_policiais.html', var_policiais=var_pesquisa_p, var_cargos=var_cargos)
+        elif status_p == 400:
             flash(f'Item não encontrado', 'danger')
             return redirect(url_for('listar_policial'))
         else:
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('listar_policial'))
+
+@app.route("/pesquisa_checklist", methods=['POST'])
+@login_required
+def pesquisa_checklist():
+    if request.method == "POST":
+        prefixo = request.form.get('form_pesquisa')
+        if not prefixo:
+            flash("Preencha todos os campos", "danger")
+            return redirect(url_for('listar_policial'))
+
+        var_pesquisa_p, status_p = pesquisar_check(prefixo)
+
+        if status_p == 200:
+            flash(f'Resultado da pesquisa: {prefixo}', 'success')
+            return render_template('pesquisa_checklist.html', var_checklist=var_pesquisa_p)
+        elif status_p == 400:
+            flash(f'Item não encontrado', 'danger')
+            return redirect(request.referrer)
+        else:
+            flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
+            return redirect(request.referrer)
 
 
 @app.route('/historicoManutencao')

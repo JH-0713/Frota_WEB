@@ -59,17 +59,26 @@
             {% if g.usuario and g.usuario.papel == "admin" %}
             <a href="{{ url_for('listar_policial')}}">Policiais</a>
             {% endif %}
-            <a href="{{ url_for('listar_checklits_id',var_id=g.usuario['id_policial'] ) }}">Checklists</a>
+            {% if g.usuario and g.usuario.papel == "admin" %}
+                <a href="{{ url_for('listar_checklists') }}">Checklists</a>
+            {% else %}
+                <a href="{{ url_for('listar_checklists', var_id=g.usuario['id_policial']) }}">Histórico de Checklists</a>
+            {% endif %}
+
 
             {% if g.usuario and g.usuario.papel == "admin" %}
-            <a href="{{url_for('listar_servicos')}}">Serviços</a>
-
             <a href="{{url_for('listar_itens')}}">Itens de Manutenção</a>
             {% endif %}
 
             <a href="{{url_for('registro_servico')}}">Solicitar Manutenção</a>
 
-            <a href="{{url_for('historico_veiculo')}}">Histórico do Solicitações</a>
+            {% if g.usuario and g.usuario.papel == "admin" %}
+                <a href="{{url_for('listar_servicos')}}">Serviços</a>
+            {% else %}
+                <a href="{{url_for('listar_servicos')}}">Histórico de Serviços</a>
+            {% endif %}
+
+
 
 
         </nav>

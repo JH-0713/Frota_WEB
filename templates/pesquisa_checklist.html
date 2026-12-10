@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="topbar">
+    <div>
+        <h1>Listagem de Checklists</h1>
+        <p class="subtitulo">
+            Consulte os registros de inspeção das viaturas.
+        </p>
+    </div>
+
+    <div class="topbar-acoes">
+        <form action="{{url_for('pesquisa_checklist')}}" method="post">
+            <label for="pesquisa_check"></label>
+            <input id="pesquisa_check" name="form_pesquisa" type="text" placeholder="Buscar por prefixo da viatura..." class="topbar-busca" aria-label="Buscar por prefixo" >
+        </form>
+    </div>
+</div>
+
+<!-- TABELA -->
+<div class="tabela-container">
+    <table class="tabela-viaturas">
+
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Viatura</th>
+            <th>Policial</th>
+            <th>Data / Hora</th>
+            <th>Óleo</th>
+            <th>Pneus</th>
+            <th>Giroflex</th>
+            <th>Sirene</th>
+            <th>Rádio</th>
+            <th>Kit de Emergência</th>
+            <th>Tipo</th>
+            <th>KM de Abertura</th>
+            <th>Relatório</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        {% for check in var_checklists %}
+
+        <tr>
+            <!-- ID -->
+            <td>
+                <span class="tag-id">
+                    {{ check['id_checklist'] }}
+                </span>
+            </td>
+
+            <!-- VIATURA -->
+            <td>
+                <strong>{{ check.viatura['prefixo'] }}</strong>
+            </td>
+
+            <!-- POLICIAL -->
+            <td>
+                <strong>{{ check.policial['nome'] }}</strong>
+            </td>
+
+            <!-- DATA E HORA -->
+            <td>{{ check['data_hora'] }}</td>
+
+            <!-- NÍVEL DE ÓLEO -->
+            <td>
+                {% if check['nivel_oleo'] == 'alto' %}
+                <span class="badge-estoque normal">Alto</span>
+
+                {% elif check['nivel_oleo'] == 'medio' %}
+                <span class="badge-estoque atencao">Médio</span>
+
+                {% elif check['nivel_oleo'] == 'baixo' %}
+                <span class="badge-estoque critico">Baixo</span>
+                {% endif %}
+            </td>
+
+            <!-- PNEUS -->
+            <td>
+                {% if check['status_pneu'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+
+                {% elif check['status_pneu'] == 'intermediario' %}
+                <span class="badge-estoque atencao">Intermediário</span>
+
+                {% elif check['status_pneu'] == 'ruim' %}
+                <span class="badge-estoque critico">Ruim</span>
+                {% endif %}
+            </td>
+
+            <!-- GIROFLEX -->
+            <td>
+                {% if check['giroflex'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+                {% else %}
+                <span class="badge-estoque critico">Falta</span>
+                {% endif %}
+            </td>
+
+            <!-- SIRENE -->
+            <td>
+                {% if check['sirene'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+                {% else %}
+                <span class="badge-estoque critico">Falta</span>
+                {% endif %}
+            </td>
+
+            <!-- RÁDIO -->
+            <td>
+                {% if check['radio'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+                {% else %}
+                <span class="badge-estoque critico">Falta</span>
+                {% endif %}
+            </td>
+
+            <!-- KIT DE EMERGÊNCIA -->
+            <td>
+                {% if check['kit_emergencia'] == 'ok' %}
+                <span class="badge-estoque normal">OK</span>
+                {% else %}
+                <span class="badge-estoque critico">Falta</span>
+                {% endif %}
+            </td>
+
+            <!-- TIPO DE CHECKLIST -->
+            <td>
+                {% if check['status_check'] == 'abertura' %}
+                <span class="tag-cargo azul">Abertura</span>
+                {% else %}
+                <span class="tag-cargo cinza">Fechamento</span>
+                {% endif %}
+            </td>
+
+            <!-- QUILOMETRAGEM -->
+            <td>{{ check['km_abertura'] }} km</td>
+
+
+            <!-- RELATÓRIO -->
+            <td class="acoes">
+
+                <a data-bs-toggle="modal"
+                   data-bs-target="#relatorio{{ check['id_checklist'] }}"
+                   title="Visualizar relatório">
+
+                    📄
+
+                </a>
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="13" class="text-center">
+                Nenhum checklist registrado.
+            </td>
+        </tr>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+</div>
+
+
+{% endblock content %}

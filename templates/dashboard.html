@@ -3,31 +3,40 @@
 {% block content %}
 
 {% if g.usuario and g.usuario.papel == "admin" %}
-<div class="cards-frota">
 
-    <div class="card-frota">
-        <span class="card-titulo">Total</span>
-        <h2 class="valor-total">{{ var_dados.total_viaturas }}</h2>
+<div class="row g-3 align-items-center">
+    <div class="col-12 col-lg-auto text-center">
+        <img src="/static/img/logoDepartamento.png" alt="Polícia Militar de Santa Catarina" class="img-fluid"
+             width="250">
     </div>
 
-    <div class="card-frota">
-        <span class="card-titulo">Disponíveis</span>
-        <h2 class="valor-disponivel">{{ var_dados.disponiveis }}</h2>
-    </div>
+    <div class="col-12 col-lg">
+        <div class="cards-frota">
 
-    <div class="card-frota">
-        <span class="card-titulo">Manutenção</span>
-        <h2 class="valor-manutencao">{{ var_dados.manutencao }}</h2>
-    </div>
 
-    <div class="card-frota">
-        <span class="card-titulo">Indisponíveis</span>
-        <h2 class="valor-indisponivel">{{ var_dados.indisponiveis }}</h2>
-    </div>
+            <div class="card-frota">
+                <span class="card-titulo">Total de Viaturas</span>
+                <h2 class="valor-total">{{ var_dados.total_viaturas }}</h2>
+            </div>
 
-</div>
+            <div class="card-frota">
+                <span class="card-titulo">Viaturas Disponíveis</span>
+                <h2 class="valor-disponivel">{{ var_dados.disponiveis }}</h2>
+            </div>
 
-    {% if total_viaturas == 0 %}
+            <div class="card-frota">
+                <span class="card-titulo">Viaturas Manutenção</span>
+                <h2 class="valor-manutencao">{{ var_dados.manutencao }}</h2>
+            </div>
+
+            <div class="card-frota">
+                <span class="card-titulo">Viaturas Indisponíveis</span>
+                <h2 class="valor-indisponivel">{{ var_dados.indisponiveis }}</h2>
+            </div>
+
+        </div>
+
+        {% if var_dados.total_viaturas == 0 %}
 
         <div class="frota-vazia">
             <h3>Nenhuma viatura cadastrada</h3>
@@ -35,89 +44,87 @@
                 viaturas cadastradas no sistema.</p>
         </div>
 
-    {% endif %}
-
-<div class="cards-container">
-
-    <!-- CARD 1 -->
-    <div class="card-indicador">
-        <div class="card-topo">
-            <span>Taxa de Disponibilidade</span>
-
-        </div>
-        {% if taxa_disponibilidade is not none %}
-        <div class="card-valor">{{var_dados.taxa_disponibilidade }}</div>
-        {% else %}
-            <span>Sem dados disponíveis</span>
         {% endif %}
-        <div class="card-valor">{{var_dados.taxa_disponibilidade }}</div>
-        <div class="card-info positivo">{{status_custo}}
-        </div>
-    </div>
 
-    <!-- CARD 2 -->
-    <div class="card-indicador">
-        <div class="card-topo">
-            <span>Custo Mensal de Manutenção</span>
+        <div class="cards-container">
 
-        </div>
-        <div class="card-valor">R$ 42.500</div>
-        <div class="card-info">— Dentro da meta</div>
-    </div>
+            <!-- CARD 1 -->
+            <div class="card-indicador">
+                <div class="card-topo">
+                    <span>Taxa de Disponibilidade</span>
 
-</div>
-
-
-<div class="duas-colunas">
-    <div class="bloco">
-        <h3>Principais Motivos de Falhas</h3>
-
-        <div class="grafico-barras">
-
-            <div class="barra-item">
-                <div class="barra-info">
-                    <span>Elétrica</span>
-                    <span>35%</span>
                 </div>
-                <div class="barra-fundo">
-                    <div class="barra-preenchida" style="width: 35%;"></div>
+                {% if var_dados.taxa_disponibilidade is not none %}
+                <div class="card-valor">{{var_dados.taxa_disponibilidade }}%</div>
+                {% else %}
+                <span>Sem dados disponíveis</span>
+                {% endif %}
+                <div class="card-info positivo">{{status_custo}}
                 </div>
             </div>
 
-            <div class="barra-item">
-                <div class="barra-info">
-                    <span>Motor</span>
-                    <span>28%</span>
-                </div>
-                <div class="barra-fundo">
-                    <div class="barra-preenchida" style="width: 28%;"></div>
-                </div>
-            </div>
+            <!-- CARD 2 -->
+            <div class="card-indicador">
+                <div class="card-topo">
+                    <span>Custo Mensal de Manutenção</span>
 
-            <div class="barra-item">
-                <div class="barra-info">
-                    <span>Suspensão</span>
-                    <span>100%</span>
                 </div>
-                <div class="barra-fundo">
-                    <div class="barra-preenchida" style="width: 100%;"></div>
-                </div>
-            </div>
-
-            <div class="barra-item">
-                <div class="barra-info">
-                    <span>Freios</span>
-                    <span>15%</span>
-                </div>
-                <div class="barra-fundo">
-                    <div class="barra-preenchida" style="width: 15%;"></div>
-                </div>
+                <div class="card-valor">R$ 42.500</div>
+                <div class="card-info">— Dentro da meta</div>
             </div>
 
         </div>
+
     </div>
 </div>
 
+<div class="row row-cols-1 row-cols-lg-3 g-3">
+    <div class="col">
+        <div class="bloco">
+            <h3>Quantidade de viaturas por situação</h3>
+            <img
+                    class="img-fluid"
+                    src="data:image/png;base64,{{ var_dados.grafico_barras }}"
+                    alt="Disponíveis: {{ var_dados.disponiveis }}. Manutenção: {{ var_dados.manutencao }}. Indisponíveis: {{ var_dados.indisponiveis }}."
+            >
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="bloco">
+            <h3>Distribuição da frota</h3>
+
+            {% if var_dados.grafico_pizza %}
+            <img
+                    class="img-fluid"
+                    src="data:image/png;base64,{{ var_dados.grafico_pizza }}"
+                    alt="Distribuição proporcional da frota. Disponíveis: {{ var_dados.disponiveis }}. Manutenção: {{ var_dados.manutencao }}. Indisponíveis: {{ var_dados.indisponiveis }}."
+            >
+            {% else %}
+            <p>Sem viaturas nas situações exibidas.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="bloco">
+
+            <h3>Principais Motivos de Falhas</h3>
+            {% if var_dados.grafico_falhas %}
+            <img
+                    class="img-fluid"
+                    src="data:image/png;base64,{{ var_dados.grafico_falhas }}"
+                    alt="Distribuição dos motivos de manutenção corretiva."
+            >
+            {% elif var_dados.erro_falhas %}
+            <p>Não foi possível consultar os motivos de falhas.</p>
+            {% else %}
+            <p>Nenhuma falha registrada em ordens corretivas.</p>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
 
 {% else %}
 <div class="dashboard-comum">
@@ -178,9 +185,9 @@
                 <p>Consultar veículos</p>
             </a>
 
-            <a href="/historico" class="comum-atalho">
+            <a href="{{ url_for('listar_checklists', var_id=g.usuario['id_policial']) }}" class="comum-atalho">
                 <h4>Histórico</h4>
-                <p>Consultar registros</p>
+                <p>Consultar checklists</p>
             </a>
 
         </div>

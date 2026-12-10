@@ -2,7 +2,6 @@
 
 {% block content %}
 
-<!-- TOPBAR -->
 <div class="topbar">
     <div>
         <h1>Listagem de Checklists</h1>
@@ -12,20 +11,13 @@
     </div>
 
     <div class="topbar-acoes">
-        <form method="get">
-            <input
-                    id="pesquisa_checklist"
-                    name="form_pesquisa"
-                    type="text"
-                    placeholder="Buscar por número do prefixo..."
-                    class="topbar-busca"
-                    aria-label="Buscar por prefixo"
-            >
+        <form action="{{url_for('pesquisa_checklist')}}" method="post">
+            <label for="pesquisa_check"></label>
+            <input id="pesquisa_check" name="form_pesquisa" type="text" placeholder="Buscar por prefixo da viatura..." class="topbar-busca" aria-label="Buscar por prefixo" >
         </form>
     </div>
 </div>
 
-<!-- TABELA -->
 <div class="tabela-container" style="overflow-x: auto;">
 
     <table class="tabela-viaturas">
@@ -42,8 +34,8 @@
             <th>Sirene</th>
             <th>Rádio</th>
             <th>Kit de Emergência</th>
-            <th>Tipo</th>
             <th>KM de Abertura</th>
+            <th>Tipo</th>
             <th>Relatório</th>
         </tr>
         </thead>
@@ -135,6 +127,8 @@
                 {% endif %}
             </td>
 
+            <td>{{ check['km_abertura'] }} km</td>
+
             <!-- TIPO DE CHECKLIST -->
             <td>
                 {% if check['status_check'] == 'abertura' %}
@@ -144,8 +138,6 @@
                 {% endif %}
             </td>
 
-            <!-- QUILOMETRAGEM -->
-            <td>{{ check['km_abertura'] }} km</td>
 
 
             <!-- RELATÓRIO -->
@@ -179,9 +171,7 @@
 
 </div>
 
-<!-- MODAL DE RELATÓRIO -->
-<!-- MODAL DE RELATÓRIO -->
-<!-- MODAL DE RELATÓRIO -->
+
 {% for check in var_checklists %}
 
 <div class="modal fade"
@@ -371,6 +361,12 @@
 
             <!-- FOOTER -->
             <div class="modal-footer">
+                {% if check['viatura']['status_atual'] == "alerta" %}
+                <a href="{{url_for('registro_servico',var_id=check['viatura']['id_viatura'])}}"
+                        class="btn btn-info">
+                    Solicitar Manutenção
+                </a>
+                {% endif %}
 
                 <button type="button"
                         class="btn btn-secondary"

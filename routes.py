@@ -53,6 +53,17 @@ def get_count_viatura(var_status):
 
     return result_countv.json()
 
+def get_count_falhas():
+    url = f"{endereco}/get_count_falhas"
+
+    result_falhas = requests.get(
+        url,
+        headers=get_headers(),
+        timeout=10
+    )
+
+    return result_falhas.json(), result_falhas.status_code
+
 def get_itens():
     url = f"{endereco}/get_itens"
 
@@ -102,7 +113,14 @@ def get_servicos():
 
     return result.json()
 
-def get_checklit_id(var_id):
+def get_checklists():
+    url = f"{endereco}/get_checklists"
+
+    result = requests.get(url, headers=get_headers(), timeout=10)
+
+    return result.json(), result.status_code
+
+def get_checklist_id(var_id):
     url = f"{endereco}/get_checklist_id/{var_id}"
 
     result = requests.get(url, headers=get_headers(), timeout=10)
@@ -197,8 +215,6 @@ def post_categoria(nome_categ):
 
     return result_categ.status_code
 
-
-
 def post_servicos(viatura_id, tipo_manutencao, preco, policial_id, descricao=None):
     url = f"{endereco}/post_ordem_servico"
 
@@ -213,6 +229,7 @@ def post_servicos(viatura_id, tipo_manutencao, preco, policial_id, descricao=Non
 
     result_servico = requests.post(url=url,json=dados, headers=get_headers(),timeout=10)
     return result_servico.status_code
+
 
 
 def pesquisar_polical(nome):
@@ -247,6 +264,18 @@ def pesquisar_itens(nome):
     result_policial = requests.post(url=url,json=dados, headers=get_headers(),timeout=10)
 
     return result_policial.json(), result_policial.status_code
+
+def pesquisar_check(prefixo):
+    url = f"{endereco}/pesquisar_check"
+
+    dados = {
+        "prefixo": prefixo
+    }
+
+    result = requests.post(url, json=dados, headers=get_headers(), timeout=10)
+
+    return result.json(), result.status_code
+
 
 
 def put_policial(nome, email,cargo_patente,var_id):

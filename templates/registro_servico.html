@@ -20,9 +20,11 @@
                 <select id="viatura" name="form_viatura" required>
                     <option value="">Selecione a viatura...</option>
                     {% for v in var_viaturas %}
+                    {% if v['status_atual'] == "alerta" %}
                     <option value="{{ v['id_viatura'] }}">
                         {{ v['prefixo'] }} - {{ v['placa'] }} ({{ v['modelo'] }})
                     </option>
+                    {% endif %}
                     {% endfor %}
                 </select>
             </div>
