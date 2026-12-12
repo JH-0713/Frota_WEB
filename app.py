@@ -121,6 +121,95 @@ def consultar_pendencias(var_checklists):
 
     return pendencias, True
 
+def formatar_servicos(var_servicos, var_ordem_itens, var_itens):
+    # Define os nomes dos problemas
+    nomes_problemas = {
+        'nivel_oleo': 'Nível do óleo',
+        'status_pneu': 'Condição dos pneus',
+        'giroflex': 'Giroflex',
+        'sirene': 'Sirene',
+        'radio': 'Rádio',
+        'kit_emergencia': 'Kit de emergência',
+        'relatorio_problema': 'Relatório de problemas'
+    }
+
+    # Define os nomes dos status
+    nomes_status = {
+        'solicitada': 'Solicitada',
+        'aceita': 'Aceita',
+        'andamento': 'Em andamento',
+        'concluida': 'Concluída',
+        'cancelada': 'Cancelada'
+    }
+
+    # Define os nomes das categorias
+    nomes_categorias = {
+        'motor': 'Motor',
+        'cambio': 'Câmbio',
+        'embreagem': 'Embreagem',
+        'freio': 'Sistema de freios',
+        'suspensao': 'Suspensão',
+        'direcao': 'Sistema de direção',
+        'bateria': 'Bateria',
+        'injecao_eletronica': 'Injeção eletrônica',
+        'iluminacao': 'Iluminação',
+        'ar_condicionado': 'Ar-condicionado',
+        'arrefecimento': 'Sistema de arrefecimento',
+        'alimentacao': 'Sistema de alimentação de combustível'
+    }
+
+    itens_por_ordem = {}
+    categorias_itens = {}
+
+    # Organiza os itens de cada ordem
+    for i in var_ordem_itens:
+
+        id_ordem = i['ordem']['id_ordem']
+        item = i['item']
+
+        categoria = item['categoria'].lower().replace('-', '_')
+
+        item['nome_categoria'] = nomes_categorias.get(
+            categoria, categoria.replace('_', ' ').capitalize()
+        )
+
+        if id_ordem not in itens_por_ordem:
+            itens_por_ordem[id_ordem] = []
+
+        itens_por_ordem[id_ordem].append(item)
+
+    # Formata as informações das ordens de serviço
+    for o in var_servicos:
+
+        o['data_abertura'] = formatar_data(o['data_abertura'])
+
+        if o['data_fechamento']:
+            o['data_fechamento'] = formatar_data(o['data_fechamento'])
+
+        o['nome_status'] = nomes_status.get(
+            o['status_os'], o['status_os']
+        )
+
+        problema = o['falha']['problema']
+
+        o['nome_problema'] = nomes_problemas.get(problema, problema)
+        o['descricao_problema'] = o['falha']['checklist'][problema]
+
+    # Formata os itens e organiza as categorias do filtro
+    for item in var_itens:
+
+        categoria = item['categoria'].lower().replace('-', '_')
+
+        nome_categoria = nomes_categorias.get(
+            categoria, categoria.replace('_', ' ').capitalize()
+        )
+
+        item['valor_categoria'] = categoria
+        item['nome_categoria'] = nome_categoria
+
+        categorias_itens[categoria] = nome_categoria
+
+    return nomes_problemas, itens_por_ordem, categorias_itens
 
 @app.route('/')
 def index():
@@ -136,6 +225,27 @@ def dashboard():
         manutencao = get_count_viatura('alerta')
         indisponiveis = get_count_viatura('oficina')
 
+        # Calcula o custo das manutenções concluídas no mês atual
+        var_servicos = get_servicos()
+
+        custo_mensal = 0
+        data_atual = datetime.now()
+
+        for i in var_servicos:
+
+            if i['status_os'] == 'concluida' and i['data_fechamento']:
+
+                data = datetime.strptime(
+                    i['data_fechamento'],
+                    "%a, %d %b %Y %H:%M:%S GMT"
+                )
+
+                if data.month == data_atual.month and data.year == data_atual.year:
+                    custo_mensal += i['custo_total']
+
+        # Formata o custo para o padrão monetário brasileiro
+        custo_mensal = f"{custo_mensal:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
         if total_viaturas > 0:
             taxa_disponibilidade = int((disponiveis / total_viaturas) * 100)
         else:
@@ -147,6 +257,7 @@ def dashboard():
             "manutencao": manutencao,
             "indisponiveis": indisponiveis,
             "taxa_disponibilidade": taxa_disponibilidade,
+            "custo_mensal": custo_mensal
         }
 
         situacoes = ["Disponíveis", "Manutenção", "Indisponíveis"]
@@ -224,10 +335,7 @@ def dashboard():
             "quant_check": quant_check
         }
 
-    return render_template('dashboard.html',
-                           var_dados=var_dados
-                           )
-
+    return render_template('dashboard.html', var_dados=var_dados)
 
 #########  <a href="{{ url_for('listar_checklits') }}">Checklists</a>
 @app.route('/frota', methods=['GET'])
@@ -377,36 +485,13 @@ def listar_servicos():
         if status != 200:
             var_ordem_itens = []
 
-    nomes_problemas = {
-        'nivel_oleo': 'Nível do óleo',
-        'status_pneu': 'Condição dos pneus',
-        'giroflex': 'Giroflex',
-        'sirene': 'Sirene',
-        'radio': 'Rádio',
-        'kit_emergencia': 'Kit de emergência',
-        'relatorio_problema': 'Relatório de problemas'
-    }
-
-    # Organiza os itens de cada ordem
-    itens_por_ordem = {}
-
-    for i in var_ordem_itens:
-        id_ordem = i['ordem']['id_ordem']
-
-        if id_ordem not in itens_por_ordem:
-            itens_por_ordem[id_ordem] = []
-
-        itens_por_ordem[id_ordem].append(i['item'])
-
-    # Formata as datas das ordens
-    for i in var_servicos:
-        i['data_abertura'] = formatar_data(i['data_abertura'])
-
-        if i['data_fechamento']:
-            i['data_fechamento'] = formatar_data(i['data_fechamento'])
+    nomes_problemas, itens_por_ordem, categorias_itens = formatar_servicos(
+        var_servicos, var_ordem_itens, var_itens
+    )
 
     return render_template('listar_servicos.html', var_servicos=var_servicos, var_ordem_itens=var_ordem_itens,
-                           var_itens=var_itens, nomes_problemas=nomes_problemas, itens_por_ordem=itens_por_ordem)
+                           var_itens=var_itens, nomes_problemas=nomes_problemas, itens_por_ordem=itens_por_ordem,
+                           categorias_itens=categorias_itens)
 
 
 @app.route('/listar_checklists', methods=['GET'])
@@ -444,25 +529,17 @@ def listar_checklists(var_id=None):
 
     return render_template('listar_checklits.html', var_checklists=var_checklists, pendencias=pendencias, var_ordens_consultadas=consultadas)
 
-
-@app.route('/listar_info_viatura/<var_id>', methods=['GET'])
-@login_required
-def listar_info_viatura(var_id):
-    var_info_v = get_info_viatura(var_id)
-    var_modelos = get_modelo()
-
-    return render_template('info_viatura.html', var_info=var_info_v, var_modelos=var_modelos)
-
-
 @app.route('/registro_servico', methods=['GET', 'POST'])
-@app.route('/registro_servico/<var_id>', methods=['GET', 'POST'])
+@app.route('/registro_servico/<int:via_id>/<int:check_id>', methods=['GET', 'POST'])
 @login_required
-def registro_servico(var_id=None):
-    checklist_id = request.args.get("checklist_id")
+def registro_servico(via_id=None,check_id=None):
+    if not via_id or not check_id:
+        flash("Informações invalidas", "warning")
+        return redirect(url_for('listar_checklists'))
 
     if request.method == "POST":
-        viatura_id = request.form.get('form_viatura')
-        checklist_id = request.form.get('form_checklist')
+        viatura_id = via_id
+        checklist_id = check_id
 
         if not viatura_id or not checklist_id:
             flash("Preencha todos os campos", "danger")
@@ -492,30 +569,35 @@ def registro_servico(var_id=None):
 
         return redirect(url_for('listar_checklists',var_id=g.usuario['id_policial']))
 
-    # Consulta as checklists disponíveis para o usuário
-    if g.usuario['papel'] == 'admin':
-        var_checklists, status = get_checklists()
-    else:
-        var_checklists, status = get_checklist_id(g.usuario['id_policial'])
+    # Consulta diretamente a checklist selecionada
+    var_check, status = info_checklist(check_id)
 
-    var_check = None
+    if status != 200:
+        flash(var_check.get('msg'), "danger")
+        return redirect(url_for('listar_checklists'))
 
-    # Localiza a checklist selecionada
-    if status == 200:
+    if var_check['viatura']['id_viatura'] != via_id:
+        flash("Checklist inválida para a viatura", "danger")
+        return redirect(url_for('listar_checklists'))
 
-        for i in var_checklists:
-            if str(i['id_checklist']) == str(checklist_id) and str(i['viatura']['id_viatura']) == str(var_id):
-                var_check = i
-                break
+    # Recupera as falhas disponíveis para solicitação
+    pendencias, consultadas = consultar_pendencias([var_check])
 
-    var_falhas = []
+    if not consultadas:
+        return redirect(url_for('listar_checklists'))
 
-    # Recupera as falhas que poderão receber uma ordem
-    if var_check:
-        pendencias, consultadas = consultar_pendencias([var_check])
-        var_falhas = pendencias.get(var_check['id_checklist'], [])
+    var_falhas = pendencias.get(var_check['id_checklist'], [])
 
-    return render_template( 'registro_servico.html', var_check=var_check, var_falhas=var_falhas, var_id=var_id, var_checklist=checklist_id)
+    print(f'''
+check: {var_check}
+falhas: {var_falhas}
+var_id: {via_id}
+''')
+
+    for f in var_falhas:
+        f['nome_problema'] = f['problema'].replace('_', ' ').capitalize()
+
+    return render_template('registro_servico.html',var_check=var_check, var_falhas=var_falhas)
 
 
 @app.route('/historico_veiculo', methods=['GET'])
@@ -596,8 +678,9 @@ def cadastrar_policial():
 
 
 @app.route('/cadastrar_item', methods=['GET', 'POST'])
-@login_required
+@role_required("admin")
 def cadastrar_item():
+    origem = request.args.get('origem')
     if request.method == "POST":
         nome = request.form.get('form_nome')
         descricao = request.form.get('form_descricao')
@@ -615,6 +698,10 @@ def cadastrar_item():
 
             if pi1 == 201:
                 flash("Viatura cadastrada com sucesso!", "success")
+
+                if origem == "servicos":
+                    return redirect(url_for('listar_servicos'))
+
                 return redirect(url_for('listar_item'))
             else:
                 flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', "danger")

@@ -37,17 +37,27 @@
             <td>{{ o['falha']['checklist']['id_checklist'] }}</td>
             <td>{{ nomes_problemas.get(o['falha']['problema'], o['falha']['problema']) }}</td>
             <td>
-                {% if o['status_os'] == 'solicitada' %}<span class="badge-estoque atencao">Solicitada</span>
-                {% elif o['status_os'] == 'aceita' %}<span class="tag-cargo azul">Aceita</span>
-                {% elif o['status_os'] == 'andamento' %}<span class="badge-estoque atencao">Em andamento</span>
-                {% elif o['status_os'] == 'concluida' %}<span class="badge-estoque normal">Concluída</span>
-                {% elif o['status_os'] == 'cancelada' %}<span class="badge-estoque critico">Cancelada</span>{% endif %}
+                {% if o['status_os'] == 'solicitada' %}
+                <span class="badge-estoque atencao">Solicitada</span>
+                {% elif o['status_os'] == 'aceita' %}
+                <span class="tag-cargo azul">Aceita</span>
+                {% elif o['status_os'] == 'andamento' %}
+                <span class="badge-estoque atencao">Em andamento</span>
+                {% elif o['status_os'] == 'concluida' %}
+                <span class="badge-estoque normal">Concluída</span>
+                {% elif o['status_os'] == 'cancelada' %}
+                <span class="badge-estoque critico">Cancelada</span>
+                {% endif %}
             </td>
             <td>R$ {{ '%.2f'|format(o['custo_total']) }}</td>
             <td class="acoes">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal"
-                        data-bs-target="#ordem{{ o['id_ordem'] }}">{% if g.usuario.papel == 'admin' and o['status_os']
-                    in ['solicitada','aceita','andamento'] %}Gerenciar{% else %}Detalhes{% endif %}
+                        data-bs-target="#ordem{{ o['id_ordem'] }}">
+                    {% if g.usuario.papel == 'admin' and o['status_os'] in ['solicitada','aceita','andamento'] %}
+                    Gerenciar
+                    {% else %}
+                    Detalhes
+                    {% endif %}
                 </button>
             </td>
         </tr>
@@ -65,105 +75,222 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h1 class="modal-title fs-5" id="titulo-ordem{{ o['id_ordem'] }}">Ordem de Serviço #{{ o['id_ordem']
-                    }}</h1>
+                <h1 class="modal-title fs-5" id="titulo-ordem{{ o['id_ordem'] }}">
+                    Ordem de Serviço #{{ o['id_ordem']}}
+                </h1>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
                 <div class="relatorio-informacoes">
-                    <div><span>Viatura</span><strong>{{ o['falha']['viatura']['prefixo'] }} — {{
-                        o['falha']['viatura']['modelo'] }}</strong></div>
-                    <div><span>Policial solicitante</span><strong>{{ o['policial']['nome'] }}</strong></div>
-                    <div><span>Status da ordem</span><strong>{{
-                        {'solicitada':'Solicitada','aceita':'Aceita','andamento':'Em
-                        andamento','concluida':'Concluída','cancelada':'Cancelada'}.get(o['status_os'], o['status_os'])
-                        }}</strong></div>
-                    <div><span>Situação atual da viatura</span><strong>{{
-                        o['falha']['viatura']['status_atual']|capitalize }}</strong></div>
+                    <div>
+                        <span>Viatura</span>
+                        <strong>
+                            {{ o['falha']['viatura']['prefixo'] }} — {{ o['falha']['viatura']['modelo'] }}
+                        </strong>
+                    </div>
+                    <div>
+                        <span>Policial solicitante</span>
+                        <strong>{{ o['policial']['nome'] }}</strong>
+                    </div>
+                    <div>
+                        <span>Status da ordem</span>
+                        <strong>{{ o['nome_status'] }}</strong>
+                    </div>
+                    <div>
+                        <span>Situação atual da viatura</span>
+                        <strong>{{ o['falha']['viatura']['status_atual']|capitalize }}</strong>
+                    </div>
                 </div>
+
                 {# Exibe apenas a falha relacionada à ordem #}
-                <h6><strong>Falha identificada</strong></h6>
-                <div class="relatorio-status"><span>{{ nomes_problemas.get(o['falha']['problema'], o['falha']['problema']) }}</span><strong>{{
-                    o['falha']['checklist'][o['falha']['problema']] }}</strong></div>
-                <div class="relatorio-status"><span>Status da falha</span><strong>{{
-                    o['falha']['status_falha']|capitalize }}</strong></div>
+                <h6>
+                    <strong>Falha identificada</strong>
+                </h6>
+                <div class="relatorio-status">
+                    <span>{{ o['nome_problema'] }}</span>
+                    <strong>{{ o['descricao_problema'] }}</strong>
+                </div>
+                <div class="relatorio-status">
+                    <span>Status da falha</span>
+                    <strong>{{ o['falha']['status_falha']|capitalize }}</strong>
+                </div>
+
                 {% if o['status_os'] == 'cancelada' %}
                 <div class="alert alert-warning">Motivo: {{ o['motivo_cancelamento'] }}</div>
                 {% endif %}
+
                 {% if g.usuario.papel == 'admin' %}
                 {% if o['status_os'] == 'solicitada' %}
-                <form method="post" action="{{ url_for('listar_servicos') }}">
+                <form method="post" action="{{ url_for('listar_servicos') }}" id="form-solicitacao{{ o['id_ordem'] }}">
                     <input type="hidden" name="form_ordem" value="{{ o['id_ordem'] }}">
                     <label for="motivo{{ o['id_ordem'] }}">Motivo do cancelamento (somente ao cancelar)</label>
                     <textarea class="form-control mb-3" id="motivo{{ o['id_ordem'] }}"
                               name="form_motivo_cancelamento"></textarea>
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="submit" name="form_status" value="cancelada" class="btn btn-danger">Cancelar
-                            solicitação
-                        </button>
-                        <button type="submit" name="form_status" value="aceita" class="btn btn-success" {% if not o[
-                        'falha']['checklist'] %}disabled{% endif %}>Aceitar solicitação</button>
-                    </div>
                 </form>
                 {% elif o['status_os'] == 'aceita' %}
                 <hr>
-                <h6><strong>Itens de manutenção</strong></h6>
-                <p class="subtitulo mb-3">Selecione todos os itens necessários para resolver a falha da ordem.</p>
-                <form method="post" action="{{ url_for('listar_servicos') }}">
+                <!-- Filtra os itens pela categoria -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                    <div>
+                        <h6><strong>Itens de manutenção</strong></h6>
+                        <p class="subtitulo mb-0">
+                            Selecione todos os itens necessários para resolver a falha da ordem.
+                        </p>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+
+                        <span>Itens de manutenção</span>
+                        <a href="{{ url_for('cadastrar_item', origem='servicos') }}"
+                           class="btn btn-outline-secondary btn-sm">
+                            + Novo item
+                        </a>
+
+                    </div>
+
+                    <select class="form-select form-select-sm" aria-label="Filtrar por categoria"
+                            onchange="filtrarCategoria(this)">
+                        <option value="">Todas as categorias</option>
+
+                        {% for categoria, nome in categorias_itens.items() %}
+                        <option value="{{ categoria }}">{{ nome }}</option>
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <form method="post" action="{{ url_for('listar_servicos') }}" id="form-manutencao{{ o['id_ordem'] }}">
                     <input type="hidden" name="form_ordem" value="{{ o['id_ordem'] }}">
                     <input type="hidden" name="form_status" value="andamento">
                     <div class="tabela-container mb-3">
                         {% for item in var_itens %}
-                        <div class="relatorio-status">
+                        <div class="relatorio-status item-manutencao" data-categoria="{{ item['valor_categoria'] }}">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="form_itens"
                                        value="{{ item['id_item'] }}" id="item{{ o['id_ordem'] }}-{{ item['id_item'] }}">
-                                <label class="form-check-label p-0" for="item{{ o['id_ordem'] }}-{{ item['id_item'] }}">{{
-                                    item['nome_item'] }}<small class="text-muted">{{ item['categoria']
-                                        }}</small></label>
+                                <label class="form-check-label p-0" for="item{{ o['id_ordem'] }}-{{ item['id_item'] }}">
+                                    {{ item['nome_item'] }}
+                                    <small class="text-muted">
+                                        {{ item['nome_categoria'] }}
+                                    </small>
+                                </label>
                             </div>
-                            <strong>R$ {{ '%.2f'|format(item['valor_unitario']) }}</strong>
+                            <strong>
+                                R$ {{ '%.2f'|format(item['valor_unitario']) }}
+                            </strong>
                         </div>
                         {% else %}
-                        <div class="p-3">Nenhum item de manutenção disponível.</div>
+                        <div class="p-3">
+                            Nenhum item de manutenção disponível.
+                        </div>
                         {% endfor %}
+                        <div class="p-3 d-none mensagem-categoria">
+                            Nenhum item encontrado nesta categoria.
+                        </div>
                     </div>
-                    <div class="d-flex justify-content-end">
-                        <button type="submit" class="btn btn-dark" {% if not var_itens or not o[
-                        'falha']['checklist'] %}disabled{% endif %}>Iniciar manutenção</button></div>
                 </form>
                 {% endif %}
+
                 {% if o['status_os'] in ['andamento','concluida'] %}
                 <hr>
                 <h6><strong>Itens da manutenção</strong></h6>
                 {# Lista os materiais sem controle individual de conclusão #}
+
                 <div class="tabela-container mb-3">
                     {% for item in itens_por_ordem.get(o['id_ordem'], []) %}
                     <div class="relatorio-status">
-                        <span>{{ item['nome_item'] }}</span><span>{{ item['categoria'] }}</span></div>
+                        <span>{{ item['nome_item'] }}</span>
+                        <span>{{ item['categoria'] }}</span>
+                    </div>
                     {% else %}
                     <div class="p-3">Nenhum item encontrado.</div>
                     {% endfor %}
                 </div>
                 {% if o['status_os'] == 'andamento' %}
-                <form method="post" action="{{ url_for('listar_servicos') }}">
+                <form method="post" action="{{ url_for('listar_servicos') }}" id="form-conclusao{{ o['id_ordem'] }}">
                     <input type="hidden" name="form_ordem" value="{{ o['id_ordem'] }}">
-                    <button type="submit" name="form_status" value="concluida" class="btn btn-success"
-                            onclick="return confirm('Confirma que a manutenção foi realizada?')">Concluir manutenção
-                    </button>
                 </form>
                 {% endif %}
                 {% endif %}
                 {% endif %}
                 <hr>
-                <div class="d-flex justify-content-between"><strong>Custo total registrado</strong><strong>R$ {{
-                    '%.2f'|format(o['custo_total']) }}</strong></div>
+                <div class="d-flex justify-content-between">
+                    <strong>Custo total registrado</strong>
+                    <strong>R$ {{ '%.2f'|format(o['custo_total']) }}</strong>
+                </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            <!-- Organiza as ações no rodapé do modal -->
+            <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
+
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Fechar
+                </button>
+
+                {% if g.usuario.papel == 'admin' %}
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    {% if o['status_os'] == 'solicitada' %}
+
+                    <button type="submit" form="form-solicitacao{{ o['id_ordem'] }}" name="form_status"
+                            value="cancelada" class="btn btn-danger">
+                        Cancelar solicitação
+                    </button>
+
+                    <button type="submit" form="form-solicitacao{{ o['id_ordem'] }}" name="form_status" value="aceita"
+                            class="btn btn-success">
+                        Aceitar solicitação
+                    </button>
+
+                    {% elif o['status_os'] == 'aceita' %}
+
+                    <button type="submit" form="form-manutencao{{ o['id_ordem'] }}" class="btn btn-dark" {% if not
+                            var_itens %}disabled{% endif %}>
+                        Iniciar manutenção
+                    </button>
+
+                    {% elif o['status_os'] == 'andamento' %}
+
+                    <button type="submit" form="form-conclusao{{ o['id_ordem'] }}" name="form_status" value="concluida"
+                            class="btn btn-success"
+                            onclick="return confirm('Confirma que a manutenção foi realizada?')">
+                        Concluir manutenção
+                    </button>
+
+                    {% endif %}
+
+                </div>
+
+                {% endif %}
+
             </div>
         </div>
     </div>
 </div>
+<script>
+    // Filtra somente os itens do modal atual
+    function filtrarCategoria(select) {
+        const modal = select.closest('.modal');
+        const itens = modal.querySelectorAll('.item-manutencao');
+
+        let quantidade = 0;
+        for (const item of itens) {
+            if (select.value === '' || item.dataset.categoria === select.value) {
+                item.classList.remove('d-none');
+                quantidade++;
+            } else {
+                item.classList.add('d-none');
+            }
+        }
+        // Exibe uma mensagem quando a categoria não possui itens
+        const mensagem = modal.querySelector('.mensagem-categoria');
+        mensagem.classList.toggle(
+            'd-none',
+            quantidade > 0 || itens.length === 0
+        );
+    }
+</script>
+
 {% endfor %}
 {% endblock content %}

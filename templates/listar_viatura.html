@@ -54,7 +54,6 @@
 
             {% if g.usuario and g.usuario.papel == "admin" %}
             <td class="acoes">
-                <a href="{{ url_for('listar_info_viatura', var_id=viatura['id_viatura']) }}">📄</a>
                 <a data-bs-toggle="modal" data-bs-target="#editar_viatura{{ viatura['id_viatura'] }}">✏️</a>
                 <a data-bs-toggle="modal" data-bs-target="#delete_viatura{{ viatura['id_viatura'] }}">🗑️</a>
             </td>

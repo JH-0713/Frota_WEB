@@ -11,29 +11,23 @@
     </div>
 </div>
 
-{% if var_id and var_checklist %}
+{% if var_check %}
 
-<form action="{{ url_for('registro_servico') }}" method="post">
+<form action="{{ url_for('registro_servico', via_id=var_check['viatura']['id_viatura'], check_id=var_check['id_checklist']) }}" method="post">
 
     <div class="form-container">
-        <input type="hidden" name="form_checklist" value="{{ var_checklist }}">
         <div class="form-linha">
+
             <div class="form-campo">
                 <label for="viatura">Viatura</label>
-                <select id="viatura" name="form_viatura" required>
-                    {% for v in var_viaturas %}
-                    {% if v['status_atual'] == 'alerta'and v['id_viatura']|string == var_id|string %}
-                    <option value="{{ v['id_viatura'] }}" selected>
-                        {{ v['prefixo'] }} - {{ v['placa'] }} ({{ v['modelo'] }})
-                    </option>
-                    {% endif %}
-                    {% endfor %}
-                </select>
+                <input id="viatura" type="text" value="{{ var_check['viatura']['prefixo'] }} - {{ var_check['viatura']['modelo'] }}" class="input-disabled" readonly>
             </div>
+
             <div class="form-campo">
                 <label for="checklist">Checklist</label>
-                <input id="checklist" type="text" value="{{ var_checklist }}" class="input-disabled" readonly>
+                <input id="checklist" type="text" value="{{ var_check['id_checklist'] }}" class="input-disabled" readonly>
             </div>
+
         </div>
 
         <div class="form-linha">
@@ -55,9 +49,9 @@
 
             <div class="relatorio-status">
 
-        <span>
-            {{ f['problema']|replace('_', ' ')|capitalize }}
-        </span>
+                <span>
+                    {{ f['problema'] }}
+                </span>
 
                 <strong>
                     {{ f['checklist'][f['problema']] }}
@@ -73,7 +67,7 @@
             <a class="btn-salvar bg-danger" href="{{ url_for('listar_servicos') }}">
                 Voltar
             </a>
-            <button type="submit" class="btn-salvar bg-info">
+            <button type="submit" class="btn-salvar bg-info" {% if not var_falhas %} disabled {% endif %}>
                 Solicitar Serviço
             </button>
 

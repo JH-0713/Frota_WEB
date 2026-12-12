@@ -152,6 +152,13 @@ def get_falhas():
 
     return result_falhas.json(), result_falhas.status_code
 
+def info_checklist(var_id):
+    url = f'{endereco}/info_checklist/{var_id}'
+
+    result_checklist = requests.get(url, headers=get_headers(), timeout=10)
+
+    return result_checklist.json(), result_checklist.status_code
+
 
 
 def post_policial(nome,email,senha,cargo_patente):

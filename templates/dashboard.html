@@ -59,7 +59,8 @@
                 {% else %}
                 <span>Sem dados disponíveis</span>
                 {% endif %}
-                <div class="card-info positivo">{{status_custo}}
+                <div class="card-info positivo">
+                    {{status_custo}}
                 </div>
             </div>
 
@@ -67,10 +68,10 @@
             <div class="card-indicador">
                 <div class="card-topo">
                     <span>Custo Mensal de Manutenção</span>
-
                 </div>
-                <div class="card-valor">R$ 42.500</div>
-                <div class="card-info">— Dentro da meta</div>
+
+                <div class="card-valor">R$ {{ var_dados.custo_mensal }}</div>
+                <div class="card-info">Manutenções concluídas neste mês</div>
             </div>
 
         </div>
@@ -82,10 +83,8 @@
     <div class="col">
         <div class="bloco">
             <h3>Quantidade de viaturas por situação</h3>
-            <img
-                    class="img-fluid"
-                    src="data:image/png;base64,{{ var_dados.grafico_barras }}"
-                    alt="Disponíveis: {{ var_dados.disponiveis }}. Manutenção: {{ var_dados.manutencao }}. Indisponíveis: {{ var_dados.indisponiveis }}."
+            <img class="img-fluid" src="data:image/png;base64,{{ var_dados.grafico_barras }}"
+                 alt="Disponíveis: {{ var_dados.disponiveis }}. Manutenção: {{ var_dados.manutencao }}. Indisponíveis: {{ var_dados.indisponiveis }}."
             >
         </div>
     </div>
@@ -95,10 +94,8 @@
             <h3>Distribuição da frota</h3>
 
             {% if var_dados.grafico_pizza %}
-            <img
-                    class="img-fluid"
-                    src="data:image/png;base64,{{ var_dados.grafico_pizza }}"
-                    alt="Distribuição proporcional da frota. Disponíveis: {{ var_dados.disponiveis }}. Manutenção: {{ var_dados.manutencao }}. Indisponíveis: {{ var_dados.indisponiveis }}."
+            <img class="img-fluid" src="data:image/png;base64,{{ var_dados.grafico_pizza }}"
+                 alt="Distribuição proporcional da frota. Disponíveis: {{ var_dados.disponiveis }}. Manutenção: {{ var_dados.manutencao }}. Indisponíveis: {{ var_dados.indisponiveis }}."
             >
             {% else %}
             <p>Sem viaturas nas situações exibidas.</p>
@@ -111,10 +108,8 @@
 
             <h3>Principais Motivos de Falhas</h3>
             {% if var_dados.grafico_falhas %}
-            <img
-                    class="img-fluid"
-                    src="data:image/png;base64,{{ var_dados.grafico_falhas }}"
-                    alt="Distribuição dos motivos de manutenção corretiva."
+            <img class="img-fluid" src="data:image/png;base64,{{ var_dados.grafico_falhas }}"
+                 alt="Distribuição dos motivos de manutenção corretiva."
             >
             {% elif var_dados.erro_falhas %}
             <p>Não foi possível consultar os motivos de falhas.</p>

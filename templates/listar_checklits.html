@@ -364,33 +364,33 @@
             <!-- FOOTER -->
             <div class="modal-footer">
 
-    <!-- Verifica se existem falhas disponíveis para solicitação -->
-    {% if var_ordens_consultadas and pendencias.get(check['id_checklist']) %}
+                <!-- Verifica se existem falhas disponíveis para solicitação -->
+                {% if var_ordens_consultadas and pendencias.get(check['id_checklist']) %}
 
-    <a href="{{ url_for('registro_servico', var_id=check['viatura']['id_viatura'], checklist_id=check['id_checklist']) }}"
-       class="btn btn-info">
-        Solicitar Manutenção ({{ pendencias[check['id_checklist']]|length }})
-    </a>
+                <a href="{{ url_for('registro_servico', via_id=check['viatura']['id_viatura'], check_id=check['id_checklist']) }}"
+                   class="btn btn-info">
+                    Solicitar Manutenção ({{ pendencias[check['id_checklist']]|length }})
+                </a>
 
-    {% elif not var_ordens_consultadas %}
+                {% elif not var_ordens_consultadas %}
 
-    <span class="text-muted me-auto">
-        Consulta de falhas indisponível
-    </span>
+                <span class="text-muted me-auto">
+                    Consulta de falhas indisponível
+                </span>
 
-    {% else %}
+                {% else %}
 
-    <span class="text-muted me-auto">
-        Nenhuma falha disponível para solicitação
-    </span>
+                <span class="text-muted me-auto">
+                    Nenhuma falha disponível para solicitação
+                </span>
 
-    {% endif %}
+                {% endif %}
 
-    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-        Fechar
-    </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Fechar
+                </button>
 
-</div>
+            </div>
         </div>
     </div>
 </div>
