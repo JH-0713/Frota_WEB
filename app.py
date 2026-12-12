@@ -8,7 +8,6 @@ from io import BytesIO
 
 from matplotlib.figure import Figure
 
-
 load_dotenv()
 
 app = Flask(__name__)
@@ -23,6 +22,7 @@ def grafico_png(figura):
     with BytesIO() as arquivo:
         figura.savefig(arquivo, format="png", dpi=120)
         return b64encode(arquivo.getvalue()).decode("ascii")
+
 
 def login_required(f):
     @wraps(f)
@@ -63,6 +63,7 @@ def login_required(f):
 
     return decorated_function
 
+
 def role_required(papel_exigido):
     def decorator(f):
         @wraps(f)
@@ -82,13 +83,49 @@ def role_required(papel_exigido):
 
     return decorator
 
+
 def formatar_data(data):
     data = datetime.strptime(data, "%a, %d %b %Y %H:%M:%S GMT")
     return data.strftime("%d/%m/%Y")
 
+def consultar_pendencias(var_checklists):
+    # Consulta as falhas e as ordens existentes
+    var_falhas, status = get_falhas()
+    var_servicos = get_servicos()
+    pendencias = {}
+
+    if status != 200 or not isinstance(var_falhas, list) or not isinstance(var_servicos, list):
+        flash("Não foi possível consultar as pendências", "warning")
+        return pendencias, False
+
+    falhas_cadastradas = []
+
+    # Identifica as falhas que possuem ordens ativas
+    for i in var_servicos:
+        if i['status_os'] in ['solicitada', 'aceita', 'andamento']:
+            falhas_cadastradas.append(i['falha']['id_falha'])
+
+    # Separa as falhas disponíveis para solicitação
+    for check in var_checklists:
+        id_check = check['id_checklist']
+        pendencias[id_check] = []
+
+        for i in var_falhas:
+            if (
+                    i['viatura']['id_viatura'] == check['viatura']['id_viatura']
+                    and i['checklist']['id_checklist'] <= id_check
+                    and i['status_falha'] == 'pendente'
+                    and i['id_falha'] not in falhas_cadastradas
+            ):
+                pendencias[id_check].append(i)
+
+    return pendencias, True
+
+
 @app.route('/')
 def index():
     return redirect(url_for('login'))
+
 
 @app.route('/dashboard')
 @login_required
@@ -112,7 +149,7 @@ def dashboard():
             "taxa_disponibilidade": taxa_disponibilidade,
         }
 
-        situacoes = ["Disponíveis", "Manutenção","Indisponíveis" ]
+        situacoes = ["Disponíveis", "Manutenção", "Indisponíveis"]
         quantidades = [disponiveis, manutencao, indisponiveis]
         cores = ["#15803d", "#d97706", "#dc2626"]
 
@@ -190,6 +227,7 @@ def dashboard():
     return render_template('dashboard.html',
                            var_dados=var_dados
                            )
+
 
 #########  <a href="{{ url_for('listar_checklits') }}">Checklists</a>
 @app.route('/frota', methods=['GET'])
@@ -283,29 +321,129 @@ def listar_itens():
     return render_template('listar_itens.html', var_itens=var_itens, var_categoria=var_categoria)
 
 
-@app.route('/listar_servicos', methods=['GET'])
+@app.route('/listar_servicos', methods=['GET', 'POST'])
 @login_required
 def listar_servicos():
-    var_servicos = get_servicos()
-    return render_template("listar_servicos.html", var_servicos=var_servicos)
+    if request.method == 'POST':
+        if g.usuario.get('papel') != 'admin':
+            flash("Você não possui permissão", "danger")
+            return redirect(url_for('listar_servicos'))
 
-@app.route('/listar_checklists',methods=['GET'])
-@app.route('/listar_checklists/<var_id>',methods=['GET'])
+        var_id = request.form.get('form_ordem')
+        status_os = request.form.get('form_status')
+        itens = request.form.getlist('form_itens')
+        motivo_cancelamento = request.form.get('form_motivo_cancelamento')
+
+        if not var_id or not status_os:
+            flash("Preencha todos os campos", "danger")
+            return redirect(url_for('listar_servicos'))
+
+        try:
+            l_itens = []
+
+            for i in itens:
+                l_itens.append(int(i))
+
+            ps1, status = put_ordem_servico(status_os=status_os, var_id=int(var_id), itens=l_itens)
+
+            if status == 200:
+                flash(ps1.get("msg"), "success")
+
+            else:
+                flash(ps1.get("msg", "Erro ao atualizar ordem"), "danger")
+
+        except Exception as e:
+            print(f'Error: {e}')
+
+            flash("Falha no Sistema Interno, Tente Novamente mais Tarde.", "warning")
+
+        return redirect(url_for('listar_servicos'))
+
+    var_servicos = get_servicos()
+    var_ordem_itens = []
+    var_itens = []
+
+    if g.usuario.get('papel') == 'admin':
+        var_itens = get_itens()
+        var_ordem_itens, status = get_ordem_itens()
+        if status != 200:
+            var_ordem_itens = []
+
+    # Consulta os itens disponíveis para o administrador
+    if g.usuario.get('papel') == 'admin':
+        var_itens = get_itens()
+        var_ordem_itens, status = get_ordem_itens()
+
+        if status != 200:
+            var_ordem_itens = []
+
+    nomes_problemas = {
+        'nivel_oleo': 'Nível do óleo',
+        'status_pneu': 'Condição dos pneus',
+        'giroflex': 'Giroflex',
+        'sirene': 'Sirene',
+        'radio': 'Rádio',
+        'kit_emergencia': 'Kit de emergência',
+        'relatorio_problema': 'Relatório de problemas'
+    }
+
+    # Organiza os itens de cada ordem
+    itens_por_ordem = {}
+
+    for i in var_ordem_itens:
+        id_ordem = i['ordem']['id_ordem']
+
+        if id_ordem not in itens_por_ordem:
+            itens_por_ordem[id_ordem] = []
+
+        itens_por_ordem[id_ordem].append(i['item'])
+
+    # Formata as datas das ordens
+    for i in var_servicos:
+        i['data_abertura'] = formatar_data(i['data_abertura'])
+
+        if i['data_fechamento']:
+            i['data_fechamento'] = formatar_data(i['data_fechamento'])
+
+    return render_template('listar_servicos.html', var_servicos=var_servicos, var_ordem_itens=var_ordem_itens,
+                           var_itens=var_itens, nomes_problemas=nomes_problemas, itens_por_ordem=itens_por_ordem)
+
+
+@app.route('/listar_checklists', methods=['GET'])
+@app.route('/listar_checklists/<var_id>', methods=['GET'])
 @login_required
 def listar_checklists(var_id=None):
+    if g.usuario['papel'] != 'admin':
+        var_id = g.usuario['id_policial']
+
     if var_id:
         var_checklists, status = get_checklist_id(var_id)
     else:
         var_checklists, status = get_checklists()
 
-    if status == 200:
+    if status != 200:
+        flash("Erro ao tentar exibir Checklists", "danger")
+        var_checklists = []
+
+    # Filtra as checklists pelo prefixo pesquisado
+    prefixo = request.args.get('prefixo', '').strip().lower()
+
+    if prefixo:
+        resultado = []
         for i in var_checklists:
-            new_data = i['data_hora']
-            i['data_hora'] = formatar_data(new_data)
-        return render_template("listar_checklits.html", var_checklists=var_checklists)
-    else:
-        flash("Erro ao tentar exibir Checklits")
-        return render_template("listar_checklits.html", var_checklists=[])
+            if i['viatura']['prefixo'].lower().startswith(prefixo):
+                resultado.append(i)
+
+        var_checklists = resultado
+
+    # Consulta as falhas disponíveis para solicitação
+    pendencias, consultadas = consultar_pendencias(var_checklists)
+
+    for i in var_checklists:
+        i['data_hora'] = formatar_data(i['data_hora'])
+
+    return render_template('listar_checklits.html', var_checklists=var_checklists, pendencias=pendencias, var_ordens_consultadas=consultadas)
+
 
 @app.route('/listar_info_viatura/<var_id>', methods=['GET'])
 @login_required
@@ -317,43 +455,67 @@ def listar_info_viatura(var_id):
 
 
 @app.route('/registro_servico', methods=['GET', 'POST'])
-@app.route('/registro_servico/<var_id>', methods=['GET'])
+@app.route('/registro_servico/<var_id>', methods=['GET', 'POST'])
 @login_required
 def registro_servico(var_id=None):
+    checklist_id = request.args.get("checklist_id")
+
     if request.method == "POST":
         viatura_id = request.form.get('form_viatura')
-        tipo = request.form.get('form_tipo')
-        preco = request.form.get('form_preco')
-        descricao = request.form.get('form_descricao')
+        checklist_id = request.form.get('form_checklist')
 
-        if not viatura_id or tipo not in ('preventiva', 'corretiva') or not preco:
+        if not viatura_id or not checklist_id:
             flash("Preencha todos os campos", "danger")
-            return redirect(url_for('registro_servico'))
 
-        try:
-            preco = float(preco.replace(',', '.'))
-            ps1 = post_servicos(viatura_id=int(viatura_id),
-                                tipo_manutencao=tipo,
-                                preco=preco,
-                                policial_id=g.usuario['id_policial'],
-                                descricao=descricao)
-            if ps1 == 201:
-                flash("Ordem de serviço registrada com sucesso!", "success")
-                return redirect(url_for('listar_servicos'))
-            flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', "danger")
-        except ValueError:
-            flash("Custo inválido", "danger")
-        except Exception as e:
-            print(f'Error: {e}')
-            flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
-        return redirect(url_for('registro_servico'))
+        else:
+            try:
 
-    if var_id:
-        var_viaturas = get_info_viatura(var_id)
-        print('var_via + id',var_viaturas)
+                # Solicita as ordens das falhas pendentes
+                ps1, status = post_servicos(
+                    viatura_id=int(viatura_id),
+                    checklist_id=int(checklist_id)
+                )
+
+                if status == 201:
+                    flash(ps1.get("msg"), "success")
+                elif status == 409:
+                    flash(ps1.get("msg"), "warning")
+                else:
+                    flash(ps1.get("msg", "Não foi possível solicitar a manutenção"), "danger")
+
+            except Exception as e:
+                print(f'Error: {e}')
+                flash("Falha no Sistema Interno, Tente Novamente mais Tarde.", "warning")
+
+        if g.usuario['papel'] == 'admin':
+            return redirect(url_for('listar_checklists'))
+
+        return redirect(url_for('listar_checklists',var_id=g.usuario['id_policial']))
+
+    # Consulta as checklists disponíveis para o usuário
+    if g.usuario['papel'] == 'admin':
+        var_checklists, status = get_checklists()
     else:
-        var_viaturas = get_viatura()
-    return render_template('registro_servico.html', var_viaturas=var_viaturas)
+        var_checklists, status = get_checklist_id(g.usuario['id_policial'])
+
+    var_check = None
+
+    # Localiza a checklist selecionada
+    if status == 200:
+
+        for i in var_checklists:
+            if str(i['id_checklist']) == str(checklist_id) and str(i['viatura']['id_viatura']) == str(var_id):
+                var_check = i
+                break
+
+    var_falhas = []
+
+    # Recupera as falhas que poderão receber uma ordem
+    if var_check:
+        pendencias, consultadas = consultar_pendencias([var_check])
+        var_falhas = pendencias.get(var_check['id_checklist'], [])
+
+    return render_template( 'registro_servico.html', var_check=var_check, var_falhas=var_falhas, var_id=var_id, var_checklist=checklist_id)
 
 
 @app.route('/historico_veiculo', methods=['GET'])
@@ -394,7 +556,6 @@ def cadastrar_viatura():
 
 
 @app.route('/cadastrar_policial', methods=['GET', 'POST'])
-@login_required
 def cadastrar_policial():
     if request.method == "POST":
         nome = request.form.get('form_nome')
@@ -432,6 +593,7 @@ def cadastrar_policial():
         nome_c1 = nome_c.replace("_", " ")
         i['nome_cargo'] = nome_c1
     return render_template('cadastro_policial.html', var_cargos=var_cargos)
+
 
 @app.route('/cadastrar_item', methods=['GET', 'POST'])
 @login_required
@@ -724,38 +886,17 @@ def pesquisa_policiais():
             flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
             return redirect(url_for('listar_policial'))
 
+
 @app.route("/pesquisa_checklist", methods=['POST'])
 @login_required
 def pesquisa_checklist():
-    if request.method == "POST":
-        prefixo = request.form.get('form_pesquisa')
-        if not prefixo:
-            flash("Preencha todos os campos", "danger")
-            return redirect(url_for('listar_policial'))
+    # Recupera o prefixo informado na pesquisa
+    prefixo = request.form.get('form_pesquisa', '').strip()
 
-        var_pesquisa_p, status_p = pesquisar_check(prefixo)
+    if not prefixo:
+        flash("Preencha todos os campos", "danger")
 
-        if status_p == 200:
-            flash(f'Resultado da pesquisa: {prefixo}', 'success')
-            return render_template('pesquisa_checklist.html', var_checklist=var_pesquisa_p)
-        elif status_p == 400:
-            flash(f'Item não encontrado', 'danger')
-            return redirect(request.referrer)
-        else:
-            flash('Falha no Sistema Interno, Tente Novamente mais Tarde.', 'warning')
-            return redirect(request.referrer)
-
-
-@app.route('/historicoManutencao')
-@login_required
-def historicoManutencao():
-    return render_template('historicoManutencao.html')
-
-
-@app.route('/historicoVeiculo')
-@login_required
-def historicoVeiculo():
-    return render_template('historicoVeiculo.html')
+    return redirect(url_for('listar_checklists', prefixo=prefixo))
 
 
 if __name__ == '__main__':

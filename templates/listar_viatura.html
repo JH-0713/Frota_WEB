@@ -44,7 +44,14 @@
             <td>{{ viatura['modelo'] }}</td>
             <td>{{ viatura['ano'] }}</td>
             <td>{{ viatura['km_atual'] }} km</td>
-            <td>{{ viatura['status_atual'] }}</td>
+            {% if viatura['status_atual'] == "Disponivel" %}
+                <td><span class="badge-estoque normal">{{ viatura['status_atual'] }}</span></td>
+            {% elif viatura['status_atual'] == "Alerta" %}
+                <td><span class="badge-estoque atencao">{{ viatura['status_atual'] }}</span></td>
+            {% else %}
+                <td><span class="badge-estoque critico">{{ viatura['status_atual'] }}</span></td>
+            {% endif %}
+
             {% if g.usuario and g.usuario.papel == "admin" %}
             <td class="acoes">
                 <a href="{{ url_for('listar_info_viatura', var_id=viatura['id_viatura']) }}">📄</a>

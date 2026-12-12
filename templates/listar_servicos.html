@@ -1,20 +1,16 @@
 {% extends 'base.html' %}
-
 {% block content %}
-
-<!-- TOPBAR -->
 <div class="topbar">
     <div>
         <h1>Listagem de Ordens de Serviço</h1>
         <p class="subtitulo">Acompanhe as manutenções registradas na frota.</p>
     </div>
     <div class="topbar-acoes">
-        <a href="{{ url_for('registro_servico') }}" class="btn-incluir">Cadastrar Serviço</a>
+        <a href="{{ url_for('listar_checklists') if g.usuario.papel == 'admin' else url_for('listar_checklists', var_id=g.usuario['id_policial']) }}"
+           class="btn-incluir">Solicitar Manutenção</a>
     </div>
 </div>
-
-<!-- TABELA -->
-<div class="tabela-container">
+<div class="tabela-container" style="overflow-x: auto;">
     <table class="tabela-viaturas">
         <thead>
         <tr>
@@ -23,32 +19,151 @@
             <th>Policial</th>
             <th>Abertura</th>
             <th>Fechamento</th>
-            <th>Manutenção</th>
-            <th>Descrição</th>
+            <th>Checklist</th>
+            <th>Falha</th>
             <th>Status</th>
             <th>Custo Total</th>
+            <th>Ações</th>
         </tr>
         </thead>
         <tbody>
         {% for o in var_servicos %}
         <tr>
-            <td><strong>{{ o['id_ordem'] }}</strong></td>
-            <td>{{ o['viatura']['placa'] }}</td>
+            <td><span class="tag-id">{{ o['id_ordem'] }}</span></td>
+            <td><strong>{{ o['falha']['viatura']['prefixo'] }}</strong><br>{{ o['falha']['viatura']['placa'] }}</td>
             <td>{{ o['policial']['nome'] }}</td>
             <td>{{ o['data_abertura'] }}</td>
             <td>{{ o['data_fechamento'] or '—' }}</td>
-            <td>{{ o['tipo_manutencao']|capitalize }}</td>
-            <td>{{ o['descricao'] or '—' }}</td>
-            <td>{{ o['status_os']|capitalize }}</td>
+            <td>{{ o['falha']['checklist']['id_checklist'] }}</td>
+            <td>{{ nomes_problemas.get(o['falha']['problema'], o['falha']['problema']) }}</td>
+            <td>
+                {% if o['status_os'] == 'solicitada' %}<span class="badge-estoque atencao">Solicitada</span>
+                {% elif o['status_os'] == 'aceita' %}<span class="tag-cargo azul">Aceita</span>
+                {% elif o['status_os'] == 'andamento' %}<span class="badge-estoque atencao">Em andamento</span>
+                {% elif o['status_os'] == 'concluida' %}<span class="badge-estoque normal">Concluída</span>
+                {% elif o['status_os'] == 'cancelada' %}<span class="badge-estoque critico">Cancelada</span>{% endif %}
+            </td>
             <td>R$ {{ '%.2f'|format(o['custo_total']) }}</td>
+            <td class="acoes">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal"
+                        data-bs-target="#ordem{{ o['id_ordem'] }}">{% if g.usuario.papel == 'admin' and o['status_os']
+                    in ['solicitada','aceita','andamento'] %}Gerenciar{% else %}Detalhes{% endif %}
+                </button>
+            </td>
         </tr>
         {% else %}
         <tr>
-            <td colspan="9" class="text-center">Nenhuma ordem de serviço registrada.</td>
+            <td colspan="10" class="text-center">Nenhuma ordem de serviço registrada.</td>
         </tr>
         {% endfor %}
         </tbody>
     </table>
 </div>
-
+{% for o in var_servicos %}
+<div class="modal fade" id="ordem{{ o['id_ordem'] }}" tabindex="-1" aria-hidden="true"
+     aria-labelledby="titulo-ordem{{ o['id_ordem'] }}">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="titulo-ordem{{ o['id_ordem'] }}">Ordem de Serviço #{{ o['id_ordem']
+                    }}</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="relatorio-informacoes">
+                    <div><span>Viatura</span><strong>{{ o['falha']['viatura']['prefixo'] }} — {{
+                        o['falha']['viatura']['modelo'] }}</strong></div>
+                    <div><span>Policial solicitante</span><strong>{{ o['policial']['nome'] }}</strong></div>
+                    <div><span>Status da ordem</span><strong>{{
+                        {'solicitada':'Solicitada','aceita':'Aceita','andamento':'Em
+                        andamento','concluida':'Concluída','cancelada':'Cancelada'}.get(o['status_os'], o['status_os'])
+                        }}</strong></div>
+                    <div><span>Situação atual da viatura</span><strong>{{
+                        o['falha']['viatura']['status_atual']|capitalize }}</strong></div>
+                </div>
+                {# Exibe apenas a falha relacionada à ordem #}
+                <h6><strong>Falha identificada</strong></h6>
+                <div class="relatorio-status"><span>{{ nomes_problemas.get(o['falha']['problema'], o['falha']['problema']) }}</span><strong>{{
+                    o['falha']['checklist'][o['falha']['problema']] }}</strong></div>
+                <div class="relatorio-status"><span>Status da falha</span><strong>{{
+                    o['falha']['status_falha']|capitalize }}</strong></div>
+                {% if o['status_os'] == 'cancelada' %}
+                <div class="alert alert-warning">Motivo: {{ o['motivo_cancelamento'] }}</div>
+                {% endif %}
+                {% if g.usuario.papel == 'admin' %}
+                {% if o['status_os'] == 'solicitada' %}
+                <form method="post" action="{{ url_for('listar_servicos') }}">
+                    <input type="hidden" name="form_ordem" value="{{ o['id_ordem'] }}">
+                    <label for="motivo{{ o['id_ordem'] }}">Motivo do cancelamento (somente ao cancelar)</label>
+                    <textarea class="form-control mb-3" id="motivo{{ o['id_ordem'] }}"
+                              name="form_motivo_cancelamento"></textarea>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" name="form_status" value="cancelada" class="btn btn-danger">Cancelar
+                            solicitação
+                        </button>
+                        <button type="submit" name="form_status" value="aceita" class="btn btn-success" {% if not o[
+                        'falha']['checklist'] %}disabled{% endif %}>Aceitar solicitação</button>
+                    </div>
+                </form>
+                {% elif o['status_os'] == 'aceita' %}
+                <hr>
+                <h6><strong>Itens de manutenção</strong></h6>
+                <p class="subtitulo mb-3">Selecione todos os itens necessários para resolver a falha da ordem.</p>
+                <form method="post" action="{{ url_for('listar_servicos') }}">
+                    <input type="hidden" name="form_ordem" value="{{ o['id_ordem'] }}">
+                    <input type="hidden" name="form_status" value="andamento">
+                    <div class="tabela-container mb-3">
+                        {% for item in var_itens %}
+                        <div class="relatorio-status">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="form_itens"
+                                       value="{{ item['id_item'] }}" id="item{{ o['id_ordem'] }}-{{ item['id_item'] }}">
+                                <label class="form-check-label p-0" for="item{{ o['id_ordem'] }}-{{ item['id_item'] }}">{{
+                                    item['nome_item'] }}<small class="text-muted">{{ item['categoria']
+                                        }}</small></label>
+                            </div>
+                            <strong>R$ {{ '%.2f'|format(item['valor_unitario']) }}</strong>
+                        </div>
+                        {% else %}
+                        <div class="p-3">Nenhum item de manutenção disponível.</div>
+                        {% endfor %}
+                    </div>
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-dark" {% if not var_itens or not o[
+                        'falha']['checklist'] %}disabled{% endif %}>Iniciar manutenção</button></div>
+                </form>
+                {% endif %}
+                {% if o['status_os'] in ['andamento','concluida'] %}
+                <hr>
+                <h6><strong>Itens da manutenção</strong></h6>
+                {# Lista os materiais sem controle individual de conclusão #}
+                <div class="tabela-container mb-3">
+                    {% for item in itens_por_ordem.get(o['id_ordem'], []) %}
+                    <div class="relatorio-status">
+                        <span>{{ item['nome_item'] }}</span><span>{{ item['categoria'] }}</span></div>
+                    {% else %}
+                    <div class="p-3">Nenhum item encontrado.</div>
+                    {% endfor %}
+                </div>
+                {% if o['status_os'] == 'andamento' %}
+                <form method="post" action="{{ url_for('listar_servicos') }}">
+                    <input type="hidden" name="form_ordem" value="{{ o['id_ordem'] }}">
+                    <button type="submit" name="form_status" value="concluida" class="btn btn-success"
+                            onclick="return confirm('Confirma que a manutenção foi realizada?')">Concluir manutenção
+                    </button>
+                </form>
+                {% endif %}
+                {% endif %}
+                {% endif %}
+                <hr>
+                <div class="d-flex justify-content-between"><strong>Custo total registrado</strong><strong>R$ {{
+                    '%.2f'|format(o['custo_total']) }}</strong></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
 {% endblock content %}

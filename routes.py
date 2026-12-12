@@ -134,6 +134,25 @@ def get_count_check(var_id):
 
     return result_countc.json()
 
+def get_ordem_itens():
+    url = f"{endereco}/get_ordem_itens"
+
+    result = requests.get(
+        url,
+        headers=get_headers(),
+        timeout=10
+    )
+
+    return result.json(), result.status_code
+
+def get_falhas():
+    url = f'{endereco}/get_falhas'
+
+    result_falhas = requests.get(url, headers=get_headers(), timeout=10)
+
+    return result_falhas.json(), result_falhas.status_code
+
+
 
 def post_policial(nome,email,senha,cargo_patente):
     url = f"{endereco}/post_policial"
@@ -215,20 +234,29 @@ def post_categoria(nome_categ):
 
     return result_categ.status_code
 
-def post_servicos(viatura_id, tipo_manutencao, preco, policial_id, descricao=None):
+def post_servicos(viatura_id, checklist_id):
     url = f"{endereco}/post_ordem_servico"
 
     dados = {
         "viatura_id": viatura_id,
-        "policial_id": policial_id,
-        "tipo_manutencao": tipo_manutencao,
-        "status_os": "andamento",
-        "custo_total": preco,
-        "descricao": descricao
+        "checklist_id": checklist_id,
     }
 
-    result_servico = requests.post(url=url,json=dados, headers=get_headers(),timeout=10)
-    return result_servico.status_code
+    result_servico = requests.post(url=url,json=dados,headers=get_headers(),timeout=10)
+
+    return result_servico.json(), result_servico.status_code
+
+def post_falha(checklist_id):
+    url = f'{endereco}/post_falha'
+
+    # Envia a checklist para o cadastro complementar das falhas
+    dados = {
+        'checklist_id': checklist_id
+    }
+
+    result_falha = requests.post(url=url, json=dados, headers=get_headers(), timeout=10)
+
+    return result_falha.json(), result_falha.status_code
 
 
 
@@ -319,6 +347,18 @@ def put_item(nome_item, descricao, categoria, valor_unitario, var_id):
 
     return result_item.status_code
 
+def put_ordem_servico(status_os, var_id, itens=None, motivo_cancelamento=None):
+    url = f'{endereco}/put_ordem_servico/{var_id}'
+
+    dados = {
+        'status_os': status_os,
+        'itens': itens if itens is not None else [],
+        'motivo_cancelamento': motivo_cancelamento
+    }
+
+    result = requests.put(url, json=dados, headers=get_headers(), timeout=10)
+
+    return result.json(), result.status_code
 
 
 def delete_policial(var_id):

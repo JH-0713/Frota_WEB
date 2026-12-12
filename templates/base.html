@@ -48,41 +48,50 @@
 </header>
 <div class="dashboard-container">
     <aside class="sidebar">
-        <nav class="navegacao_lado">
-            {% if g.usuario and g.usuario.papel == "admin" %}
-            <a href="{{ url_for('dashboard')}}">Dashboard</a>
-            {% else %}
-            <a href="{{ url_for('dashboard') }}">Inicio</a>
-            {% endif %}
+    <nav class="navegacao_lado">
 
-            <a href="{{ url_for('listar_viatura') }}">Viaturas</a>
-            {% if g.usuario and g.usuario.papel == "admin" %}
-            <a href="{{ url_for('listar_policial')}}">Policiais</a>
-            {% endif %}
-            {% if g.usuario and g.usuario.papel == "admin" %}
-                <a href="{{ url_for('listar_checklists') }}">Checklists</a>
-            {% else %}
-                <a href="{{ url_for('listar_checklists', var_id=g.usuario['id_policial']) }}">Histórico de Checklists</a>
-            {% endif %}
+        {% if g.usuario and g.usuario.papel == "admin" %}
+            <a href="{{ url_for('dashboard') }}">
+                Dashboard
+            </a>
+        {% else %}
+            <a href="{{ url_for('dashboard') }}">
+                Início
+            </a>
+        {% endif %}
 
+        <a href="{{ url_for('listar_viatura') }}">
+            Viaturas
+        </a>
 
-            {% if g.usuario and g.usuario.papel == "admin" %}
-            <a href="{{url_for('listar_itens')}}">Itens de Manutenção</a>
-            {% endif %}
+        {% if g.usuario and g.usuario.papel == "admin" %}
+            <a href="{{ url_for('listar_policial') }}">
+                Policiais
+            </a>
+        {% endif %}
 
-            <a href="{{url_for('registro_servico')}}">Solicitar Manutenção</a>
+        {% if g.usuario and g.usuario.papel == "admin" %}
+            <a href="{{ url_for('listar_checklists') }}">
+                Checklists
+            </a>
+        {% elif g.usuario %}
+            <a href="{{ url_for('listar_checklists', var_id=g.usuario['id_policial']) }}">
+                Histórico de Checklists
+            </a>
+        {% endif %}
 
-            {% if g.usuario and g.usuario.papel == "admin" %}
-                <a href="{{url_for('listar_servicos')}}">Serviços</a>
-            {% else %}
-                <a href="{{url_for('listar_servicos')}}">Histórico de Serviços</a>
-            {% endif %}
+        <a href="{{ url_for('listar_servicos') }}">
+            Ordens de Serviço
+        </a>
 
+        {% if g.usuario and g.usuario.papel == "admin" %}
+            <a href="{{ url_for('listar_itens') }}">
+                Itens de Manutenção
+            </a>
+        {% endif %}
 
-
-
-        </nav>
-    </aside>
+    </nav>
+</aside>
 
     <main class="dashboard-content">
         {% with messages = get_flashed_messages(with_categories=true) %}
