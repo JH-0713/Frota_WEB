@@ -448,7 +448,7 @@ def listar_servicos():
         var_id = request.form.get('form_ordem')
         status_os = request.form.get('form_status')
         itens = request.form.getlist('form_itens')
-        motivo_cancelamento = request.form.get('form_motivo_cancelamento')
+        motivo_cancelamento = request.form.get('form_motivo_cancelamento', "Nenhum")
 
         if not var_id or not status_os:
             flash("Preencha todos os campos", "danger")
@@ -460,7 +460,11 @@ def listar_servicos():
             for i in itens:
                 l_itens.append(int(i))
 
-            ps1, status = put_ordem_servico(status_os=status_os, var_id=int(var_id), itens=l_itens)
+            if motivo_cancelamento and motivo_cancelamento != 'Nenhum':
+                ps1, status = put_ordem_servico(status_os=status_os, var_id=int(var_id), itens=l_itens, motivo_cancelamento=motivo_cancelamento)
+
+            else:
+                ps1, status = put_ordem_servico(status_os=status_os, var_id=int(var_id), itens=l_itens)
 
             if status == 200:
                 flash(ps1.get("msg"), "success")

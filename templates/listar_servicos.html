@@ -116,7 +116,7 @@
                 </div>
 
                 {% if o['status_os'] == 'cancelada' %}
-                <div class="alert alert-warning">Motivo: {{ o['motivo_cancelamento'] }}</div>
+                <div class="alert alert-danger">Motivo: {{ o['motivo_cancelamento'] }}</div>
                 {% endif %}
 
                 {% if g.usuario.papel == 'admin' %}
