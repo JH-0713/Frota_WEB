@@ -10,6 +10,7 @@ body {
 a {
     text-decoration: none;
     color: white;
+    cursor: pointer;
 }
 
 header {
@@ -896,6 +897,11 @@ header {
 .tag-cargo.cinza {
     background: #f1f5f9;
     color: #475569;
+}
+
+.tag-cargo.revisao {
+    background: #fef3c7;
+    color: #d97706;
 }
 
 .status-turno.revisao {

@@ -37,25 +37,31 @@
         </tr>
         </thead>
         <tbody>
-        {% for i in var_viatura %}
+        {% for viatura in var_viatura %}
         <tr>
-            <td><strong>{{ i['prefixo'] }}</strong></td>
-            <td>{{ i['placa'] }}</td>
-            <td>{{ i['modelo'] }}</td>
-            <td>{{ i['ano'] }}</td>
-            <td>{{ i['km_atual'] }} km</td>
-            <td><span class="tag-cargo">{{ i['status_atual'] }}</span></td>
-            {% if g.usuario and g.usuario.papel == "admin" %}
-            <td class="acoes">
-                <a data-bs-toggle="modal" data-bs-target="#editar_viatura{{i['id_viatura']}}">✏️</a>
-                <a data-bs-toggle="modal" data-bs-target="#delete_viatura{{i['id_viatura']}}">🗑️</a>
-            </td>
+            <td><strong>{{ viatura['prefixo'] }}</strong></td>
+            <td>{{ viatura['placa'] }}</td>
+            <td>{{ viatura['modelo'] }}</td>
+            <td>{{ viatura['ano'] }}</td>
+            <td>{{ viatura['km_atual'] }} km</td>
+            {% if viatura['status_atual'] == "disponivel" %}
+                <td><span class="badge-estoque normal">{{ viatura['status_atual'] }}</span></td>
+            {% elif viatura['status_atual'] == "alerta" %}
+                <td><span class="badge-estoque atencao">{{ viatura['status_atual'] }}</span></td>
+            {% else %}
+                <td><span class="badge-estoque critico">{{ viatura['status_atual'] }}</span></td>
             {% endif %}
 
+            {% if g.usuario and g.usuario.papel == "admin" %}
+            <td class="acoes">
+                <a data-bs-toggle="modal" data-bs-target="#editar_viatura{{ viatura['id_viatura'] }}">✏️</a>
+                <a data-bs-toggle="modal" data-bs-target="#delete_viatura{{ viatura['id_viatura'] }}">🗑️</a>
+            </td>
+            {% endif %}
         </tr>
         {% else %}
         <tr>
-            <td colspan="9" class="text-center">Nenhuma viatura encontrada.</td>
+            <td colspan="9" class="text-center">Nenhuma viatura registrada.</td>
         </tr>
         {% endfor %}
         </tbody>

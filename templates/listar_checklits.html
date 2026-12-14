@@ -134,6 +134,8 @@
             <td>
                 {% if check['status_check'] == 'abertura' %}
                 <span class="tag-cargo azul">Abertura</span>
+                {% elif check['status_check'] == 'impedida' %}
+                <span class="tag-cargo revisao">Impedida</span>
                 {% else %}
                 <span class="tag-cargo cinza">Fechamento</span>
                 {% endif %}

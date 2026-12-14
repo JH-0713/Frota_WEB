@@ -285,9 +285,9 @@ def pesquisar_viatura(prefixo):
         "prefixo": prefixo
     }
 
-    result_policial = requests.post(url=url,json=dados, headers=get_headers(),timeout=10)
+    result_viatura = requests.post(url=url,json=dados, headers=get_headers(),timeout=10)
 
-    return result_policial.json(), result_policial.status_code
+    return result_viatura.json(), result_viatura.status_code
 
 def pesquisar_itens(nome):
     url = f"{endereco}/pesquisar_itens"
@@ -296,9 +296,9 @@ def pesquisar_itens(nome):
         "nome_item": nome
     }
 
-    result_policial = requests.post(url=url,json=dados, headers=get_headers(),timeout=10)
+    result_itens = requests.post(url=url,json=dados, headers=get_headers(),timeout=10)
 
-    return result_policial.json(), result_policial.status_code
+    return result_itens.json(), result_itens.status_code
 
 def pesquisar_check(prefixo):
     url = f"{endereco}/pesquisar_check"

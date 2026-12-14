@@ -36,7 +36,11 @@
         </div>
 
         <div class="form-campo full">
-            <label for="modelo">MODELO DA VIATURA</label>
+            <label for="modelo">MODELO DA VIATURA
+                <a data-bs-toggle="modal" data-bs-target="#cadastro_modelo">
+                    <i class="bi bi-plus-circle"></i>
+                </a>
+            </label>
             <select id="modelo" name="form_modelo">
                 <option value="None" selected>Selecione o modelo...</option>
                 {% for i in var_modelos %}
@@ -71,11 +75,11 @@
                 <div class="modal-body">
                     <label>
                         Modelo:
-                        <input type="text" name="form_modelo">
+                        <input type="text" class="modal-inputs form-control" name="form_modelo">
                     </label>
                     <label>
                         Marca:
-                        <input type="text" name="form_marca">
+                        <input type="text" class="modal-inputs form-control" name="form_marca">
                     </label>
                 </div>
                 <div class="modal-footer">
