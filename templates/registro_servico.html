@@ -50,11 +50,11 @@
             <div class="relatorio-status">
 
                 <span>
-                    {{ f['problema'] }}
+                    {{ f['problema']|replace('_', " ")|capitalize }}
                 </span>
 
                 <strong>
-                    {{ f['checklist'][f['problema']] }}
+                    {{ f['checklist'][f['problema']]|capitalize }}
                 </strong>
 
             </div>

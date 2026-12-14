@@ -117,6 +117,7 @@ def consultar_pendencias(var_checklists):
                     and i['status_falha'] == 'pendente'
                     and i['id_falha'] not in falhas_cadastradas
             ):
+
                 pendencias[id_check].append(i)
 
     return pendencias, True
@@ -150,12 +151,19 @@ def formatar_servicos(var_servicos, var_ordem_itens, var_itens):
         'freio': 'Sistema de freios',
         'suspensao': 'Suspensão',
         'direcao': 'Sistema de direção',
-        'bateria': 'Bateria',
+        'bateria': 'Bateria e sistema elétrico',
         'injecao_eletronica': 'Injeção eletrônica',
         'iluminacao': 'Iluminação',
         'ar_condicionado': 'Ar-condicionado',
         'arrefecimento': 'Sistema de arrefecimento',
-        'alimentacao': 'Sistema de alimentação de combustível'
+        'alimentacao': 'Sistema de alimentação de combustível',
+        'pneus': 'Pneus e rodas',
+        'sinalizacao_policial': 'Sinalização policial',
+        'radiocomunicacao': 'Radiocomunicação',
+        'kit_emergencia': 'Kit de emergência',
+        'carroceria': 'Carroceria e acabamento',
+        'vidros': 'Vidros e limpadores',
+        'escapamento': 'Sistema de escapamento'
     }
 
     itens_por_ordem = {}

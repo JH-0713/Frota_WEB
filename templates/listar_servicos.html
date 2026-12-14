@@ -108,7 +108,7 @@
                 </h6>
                 <div class="relatorio-status">
                     <span>{{ o['nome_problema'] }}</span>
-                    <strong>{{ o['descricao_problema'] }}</strong>
+                    <strong>{{ o['descricao_problema']|capitalize }}</strong>
                 </div>
                 <div class="relatorio-status">
                     <span>Status da falha</span>
@@ -166,6 +166,7 @@
                         <div class="relatorio-status item-manutencao" data-categoria="{{ item['valor_categoria'] }}">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="form_itens"
+                                       data-valor="{{ item['valor_unitario'] }}"
                                        value="{{ item['id_item'] }}" id="item{{ o['id_ordem'] }}-{{ item['id_item'] }}">
                                 <label class="form-check-label p-0" for="item{{ o['id_ordem'] }}-{{ item['id_item'] }}">
                                     {{ item['nome_item'] }}
@@ -212,56 +213,53 @@
                 {% endif %}
                 {% endif %}
                 {% endif %}
-                <hr>
-                <div class="d-flex justify-content-between">
-                    <strong>Custo total registrado</strong>
-                    <strong>R$ {{ '%.2f'|format(o['custo_total']) }}</strong>
-                </div>
-            </div>
-            <!-- Organiza as ações no rodapé do modal -->
-            <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
+                <!-- Organiza as ações no rodapé do modal -->
+                <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
 
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    Fechar
-                </button>
-
-                {% if g.usuario.papel == 'admin' %}
-
-                <div class="d-flex flex-wrap gap-2">
-
-                    {% if o['status_os'] == 'solicitada' %}
-
-                    <button type="submit" form="form-solicitacao{{ o['id_ordem'] }}" name="form_status"
-                            value="cancelada" class="btn btn-danger">
-                        Cancelar solicitação
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Fechar
                     </button>
 
-                    <button type="submit" form="form-solicitacao{{ o['id_ordem'] }}" name="form_status" value="aceita"
-                            class="btn btn-success">
-                        Aceitar solicitação
-                    </button>
+                    {% if g.usuario.papel == 'admin' %}
 
-                    {% elif o['status_os'] == 'aceita' %}
+                    <div class="d-flex flex-wrap gap-2">
 
-                    <button type="submit" form="form-manutencao{{ o['id_ordem'] }}" class="btn btn-dark" {% if not
-                            var_itens %}disabled{% endif %}>
-                        Iniciar manutenção
-                    </button>
+                        {% if o['status_os'] == 'solicitada' %}
 
-                    {% elif o['status_os'] == 'andamento' %}
+                        <button type="submit" form="form-solicitacao{{ o['id_ordem'] }}" name="form_status"
+                                value="cancelada" class="btn btn-danger">
+                            Cancelar solicitação
+                        </button>
 
-                    <button type="submit" form="form-conclusao{{ o['id_ordem'] }}" name="form_status" value="concluida"
-                            class="btn btn-success"
-                            onclick="return confirm('Confirma que a manutenção foi realizada?')">
-                        Concluir manutenção
-                    </button>
+                        <button type="submit" form="form-solicitacao{{ o['id_ordem'] }}" name="form_status"
+                                value="aceita"
+                                class="btn btn-success">
+                            Aceitar solicitação
+                        </button>
+
+                        {% elif o['status_os'] == 'aceita' %}
+
+                        <button type="submit" form="form-manutencao{{ o['id_ordem'] }}" class="btn btn-dark" {% if not
+                                var_itens %}disabled{% endif %}>
+                            Iniciar manutenção
+                        </button>
+
+                        {% elif o['status_os'] == 'andamento' %}
+
+                        <button type="submit" form="form-conclusao{{ o['id_ordem'] }}" name="form_status"
+                                value="concluida"
+                                class="btn btn-success"
+                                onclick="return confirm('Confirma que a manutenção foi realizada?')">
+                            Concluir manutenção
+                        </button>
+
+                        {% endif %}
+
+                    </div>
 
                     {% endif %}
 
                 </div>
-
-                {% endif %}
-
             </div>
         </div>
     </div>
